@@ -158,7 +158,8 @@ static int msm_vdec_set_scale_crop(struct msm_vidc_inst *inst)
 	}
 
 	core = inst->core;
-	if (!core->capabilities[SUPPORTS_CROP_SCALING].value)
+	if (!core->capabilities[SUPPORTS_CROP_SCALING].value ||
+		!inst->capabilities[SCALE_ENABLE].value)
 		return 0;
 
 	left_offset = inst->crop.left;
@@ -166,17 +167,17 @@ static int msm_vdec_set_scale_crop(struct msm_vidc_inst *inst)
 	ds_crop_width = inst->crop.width;
 	ds_crop_height = inst->crop.height;
 
-	if (inst->capabilities[SCALE_ENABLE].value &&
-		(inst->crop.width <= inst->compose.width ||
-		inst->crop.height <= inst->compose.height)) {
+	if (inst->crop.width <= inst->compose.width ||
+		inst->crop.height <= inst->compose.height) {
 		payload[0] = left_offset << 16 | top_offset;
 		payload[1] = ds_crop_width << 16 | ds_crop_height;
 		i_vpr_h(inst,
 			"%s: left_offset: %d top_offset: %d ds_crop_width: %d ds_crop_height: %d\n",
 			__func__, left_offset, top_offset, ds_crop_width, ds_crop_height);
 	} else {
-		i_vpr_e(inst, "%s: ds crop resolution set as 0\n", __func__);
-		return -EINVAL;
+		i_vpr_h(inst, "%s: DS crop resolution set to 0, skip setting this to FW\n",
+						__func__);
+		return 0;
 	}
 
 	rc = venus_hfi_session_property(inst,
@@ -1649,7 +1650,7 @@ int msm_vdec_streamon_input(struct msm_vidc_inst *inst)
 	if (rc)
 		goto error;
 
-	rc = msm_vidc_set_v4l2_properties(inst, PORT_NONE);
+	rc = msm_vidc_set_v4l2_properties(inst);
 	if (rc)
 		goto error;
 
@@ -1959,10 +1960,6 @@ int msm_vdec_streamon_output(struct msm_vidc_inst *inst)
 		goto error;
 
 	rc = msm_vdec_set_output_properties(inst);
-	if (rc)
-		goto error;
-
-	rc = msm_vidc_set_v4l2_properties(inst, OUTPUT_PORT);
 	if (rc)
 		goto error;
 
@@ -2878,7 +2875,8 @@ int msm_vdec_inst_init(struct msm_vidc_inst *inst)
 	f = &inst->fmts[OUTPUT_PORT];
 	f->type = OUTPUT_MPLANE;
 	f->fmt.pix_mp.pixelformat =
-		v4l2_colorformat_from_driver(inst, MSM_VIDC_FMT_NV12C, __func__);
+		v4l2_colorformat_from_driver(inst,
+		core->inst_caps[MSM_VIDC_H264].cap[PIX_FMTS].value, __func__);
 	colorformat = v4l2_colorformat_to_driver(inst,
 		f->fmt.pix_mp.pixelformat, __func__);
 	f->fmt.pix_mp.width = video_y_stride_pix(colorformat, DEFAULT_WIDTH);
