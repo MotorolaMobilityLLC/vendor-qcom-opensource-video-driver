@@ -1855,7 +1855,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_x1e8
 
 /* Default UBWC config for LPDDR5 */
 static struct msm_vidc_ubwc_config_data ubwc_config_x1e80100[] = {
-	UBWC_CONFIG(8, 32, 16, 0, 1, 1, 1),
+	UBWC_CONFIG(8, 32, 17, 0, 1, 1, 1),
 };
 
 static struct msm_vidc_format_capability format_data_x1e80100 = {
@@ -2036,7 +2036,7 @@ static const struct msm_vidc_platform_data x1e80100_data = {
 	.reg_prst_tbl = x1e80100_reg_preset_table,
 	.reg_prst_tbl_size = ARRAY_SIZE(x1e80100_reg_preset_table),
 	.clock_source_scaling_ratio = 1,
-	.fwname = "./qcom/vpu/vpu30_p4",
+	.fwname = "./qcom/vpu/vpu30_p4.mbn",
 	.pas_id = 9,
 	.supports_mmrm = 0,
 
