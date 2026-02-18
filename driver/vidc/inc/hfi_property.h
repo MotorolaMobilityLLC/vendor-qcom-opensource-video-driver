@@ -770,9 +770,12 @@ enum hfi_codec_mode_type {
 
 #define HFI_PROP_HEIF_TILES                                     0x030001B3
 
+#define HFI_PROP_PARTITION_ID                                   0x030001B4
+
 enum hfi_log_video_encode_mode {
 	HFI_LOG_VIDEO_TYPE_NONE    = 0x0,
 	HFI_LOG_VIDEO_TYPE_HDR  = 0x1,
+	HFI_LOG_VIDEO_TYPE_SDR  = 0x2,
 };
 #define HFI_PROP_LOG_VIDEO_ENCODE                               0x030001C0
 
@@ -787,6 +790,8 @@ enum hfi_log_video_encode_mode {
 #define HFI_PROP_TX_FENCE_ID_INPUT                              0x030001C4
 
 #define HFI_PROP_RX_FENCE_ID_INPUT                              HFI_PROP_FENCE_INPUT
+
+#define HFI_PROP_MULTI_SLICE_MULTI_TILE                         0x030001C5
 
 #define HFI_PROP_DOWNSCALE_CROP_RECTANGLE                       0x030001C6
 

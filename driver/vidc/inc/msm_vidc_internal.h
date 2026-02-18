@@ -83,6 +83,7 @@ enum msm_vidc_metadata_bits {
 enum msm_vidc_log_encode_mode {
 	MSM_VIDC_LOG_VIDEO_TYPE_NONE    = 0x0,
 	MSM_VIDC_LOG_VIDEO_TYPE_HDR  = 0x1,
+	MSM_VIDC_LOG_VIDEO_TYPE_SDR  = 0x2,
 };
 
 #define MSM_VIDC_METADATA_SIZE             (4 * 4096) /* 16 KB */
@@ -450,10 +451,12 @@ enum msm_vidc_log_encode_mode {
 	CAP(NUM_COMV)                             \
 	CAP(SIGNAL_COLOR_INFO)                    \
 	CAP(OPEN_GOP)                             \
+	CAP(MULTI_SLICE_MULTI_TILE_MODE)          \
 	CAP(CAPTURE_DATA_OFFSET)                  \
 	CAP(HEIF_TILES)                           \
 	CAP(CORE_ID_MASK)                         \
 	CAP(LOG_VIDEO_ENCODE)                     \
+	CAP(PARTITION_ID)                         \
 	CAP(INST_CAP_MAX)                         \
 }
 

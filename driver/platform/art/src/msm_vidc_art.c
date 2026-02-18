@@ -23,6 +23,7 @@
 #include "msm_vidc_synx.h"
 #include "resources_ext.h"
 #include "msm_vidc_iris5.h"
+#include "msm_vidc_buffer_iris5.h"
 #include "hfi_property.h"
 #include "hfi_command.h"
 #include "venus_hfi.h"
@@ -340,6 +341,12 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 	{CLIENT_ID, ENC | DEC, CODECS_ALL,
 		INVALID_CLIENT_ID, INT_MAX, 1, INVALID_CLIENT_ID,
 		V4L2_CID_MPEG_VIDC_CLIENT_ID},
+
+	{PARTITION_ID, ENC | DEC, CODECS_ALL,
+		0, 7, 1, 0,
+		0,
+		HFI_PROP_PARTITION_ID,
+		CAP_FLAG_NONE},
 
 	{SECURE_MODE, ENC | DEC, H264 | HEVC | VVC | VP9 | AV1 | APV,
 		0, 1, 1, 0,
@@ -1448,8 +1455,7 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		BIT(V4L2_MPEG_VIDEO_VIDC_VVC_LEVEL_5_2) |
 		BIT(V4L2_MPEG_VIDEO_VIDC_VVC_LEVEL_6) |
 		BIT(V4L2_MPEG_VIDEO_VIDC_VVC_LEVEL_6_1)|
-		BIT(V4L2_MPEG_VIDEO_VIDC_VVC_LEVEL_6_2)|
-		BIT(V4L2_MPEG_VIDEO_VIDC_VVC_LEVEL_6_3),
+		BIT(V4L2_MPEG_VIDEO_VIDC_VVC_LEVEL_6_2),
 		V4L2_MPEG_VIDEO_VIDC_VVC_LEVEL_6_1,
 		V4L2_CID_MPEG_VIDEO_VIDC_VVC_LEVEL,
 		HFI_PROP_LEVEL,
@@ -1691,11 +1697,13 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		HFI_PROP_CODED_FRAMES,
 		CAP_FLAG_VOLATILE},
 
-	{BIT_DEPTH, DEC, CODECS_ALL, BIT_DEPTH_8, BIT_DEPTH_10, 1, BIT_DEPTH_8,
+	{BIT_DEPTH, DEC | ENC, CODECS_ALL,
+		BIT_DEPTH_8, BIT_DEPTH_10, 1, BIT_DEPTH_8,
 		0,
 		HFI_PROP_LUMA_CHROMA_BIT_DEPTH},
 
-	{BIT_DEPTH, DEC, APV, BIT_DEPTH_10, BIT_DEPTH_10, 1, BIT_DEPTH_10,
+	{BIT_DEPTH, DEC | ENC, APV,
+		BIT_DEPTH_10, BIT_DEPTH_10, 1, BIT_DEPTH_10,
 		0,
 		HFI_PROP_LUMA_CHROMA_BIT_DEPTH},
 
@@ -2164,6 +2172,17 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		V4L2_CID_MPEG_VIDC_HEIF_TILES,
 		HFI_PROP_HEIF_TILES,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
+
+	{LOG_VIDEO_ENCODE, ENC, HEVC | APV,
+		MSM_VIDC_LOG_VIDEO_TYPE_NONE,
+		MSM_VIDC_LOG_VIDEO_TYPE_SDR,
+		BIT(MSM_VIDC_LOG_VIDEO_TYPE_NONE) |
+		BIT(MSM_VIDC_LOG_VIDEO_TYPE_HDR) |
+		BIT(MSM_VIDC_LOG_VIDEO_TYPE_SDR),
+		MSM_VIDC_LOG_VIDEO_TYPE_NONE,
+		V4L2_CID_MPEG_VIDC_LOG_VIDEO_ENCODE,
+		HFI_PROP_LOG_VIDEO_ENCODE,
+		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 };
 
 
@@ -2174,15 +2193,15 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 	 */
 
 	{PIX_FMTS, ENC, H264,
-		{IR_PERIOD, CSC}},
+		{IR_PERIOD, CSC, BIT_DEPTH}},
 
 	{PIX_FMTS, ENC, HEVC,
 		{PROFILE, MIN_FRAME_QP, MAX_FRAME_QP, I_FRAME_QP, P_FRAME_QP,
 			B_FRAME_QP, MIN_QUALITY, BLUR_TYPES, IR_PERIOD,
-			LTR_COUNT, CSC}},
+			LTR_COUNT, CSC, LOG_VIDEO_ENCODE, BIT_DEPTH}},
 
 	{PIX_FMTS, ENC, HEIC,
-		{PROFILE, CSC}},
+		{PROFILE, CSC, BIT_DEPTH}},
 
 	{PIX_FMTS, DEC, HEVC | HEIC,
 		{PROFILE}},
@@ -2190,10 +2209,19 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 	{CODEC_MODE, ENC, CODECS_ALL,
 		{0}},
 
-	{PIX_FMTS, ENC | DEC, APV,
+	{PIX_FMTS, ENC, APV,
+		{LOG_VIDEO_ENCODE},
+		NULL,
+		NULL},
+
+	{PIX_FMTS, DEC, APV,
 		{0},
 		NULL,
 		NULL},
+
+	{BIT_DEPTH, ENC, CODECS_ALL,
+		{0},
+		msm_vidc_adjust_bitdepth},
 
 	{FRAME_RATE, ENC, CODECS_ALL,
 		{LEVEL},
@@ -2212,6 +2240,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		{0},
 		NULL,
 		msm_vidc_set_ring_buffer_count},
+
+	{PARTITION_ID, ENC | DEC, CODECS_ALL,
+		{0},
+		msm_vidc_adjust_partition_id_iris5,
+		msm_vidc_set_u32},
 
 	{SECURE_MODE, ENC | DEC, H264 | HEVC | VVC | VP9 | AV1 | APV,
 		{0},
@@ -2325,7 +2358,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 
 	{REQUEST_I_FRAME, ENC, H264 | HEVC,
 		{0},
-		NULL,
+		msm_vidc_adjust_req_sync_frame,
 		msm_vidc_set_req_sync_frame},
 
 	{BIT_RATE, ENC, H264,
@@ -2359,13 +2392,14 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 			BIT_RATE, META_ROI_INFO, MIN_QUALITY, BITRATE_BOOST, VBV_DELAY,
 			PEAK_BITRATE, SLICE_MODE, CONTENT_ADAPTIVE_CODING,
 			BLUR_TYPES, LOWLATENCY_MODE, META_EVA_STATS,
-			META_TRANSCODING_STAT_INFO, OPEN_GOP, LOOKAHEAD_ENCODE_ENABLE},
+			META_TRANSCODING_STAT_INFO, OPEN_GOP, LOOKAHEAD_ENCODE_ENABLE,
+			LOG_VIDEO_ENCODE},
 		msm_vidc_adjust_bitrate_mode,
 		msm_vidc_set_u32_enum},
 
 	{BITRATE_MODE, ENC, APV,
 		{BIT_RATE, PEAK_BITRATE, META_EVA_STATS, TIME_DELTA_BASED_RC,
-			CONSTANT_QUALITY},
+			LOG_VIDEO_ENCODE, CONSTANT_QUALITY},
 		msm_vidc_adjust_bitrate_mode,
 		msm_vidc_set_u32_enum},
 
@@ -2869,8 +2903,13 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		NULL,
 		msm_vidc_set_vui_timing_info},
 
-	{SIGNAL_COLOR_INFO, ENC, H264 | HEVC | HEIC | APV,
+	{SIGNAL_COLOR_INFO, ENC, HEIC | APV,
 		{0},
+		NULL,
+		msm_vidc_set_signal_color_info},
+
+	{SIGNAL_COLOR_INFO, ENC, H264 | HEVC,
+		{REQUEST_I_FRAME},
 		NULL,
 		msm_vidc_set_signal_color_info},
 
@@ -2943,6 +2982,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		{0},
 		NULL,
 		msm_vidc_set_u32},
+
+	{LOG_VIDEO_ENCODE, ENC, HEVC | APV,
+		{0},
+		msm_vidc_adjust_log_mode,
+		msm_vidc_set_u32_enum},
 };
 
 /* Default UBWC config for LPDDR5 */
