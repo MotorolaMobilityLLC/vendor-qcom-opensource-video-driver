@@ -95,6 +95,7 @@ module_entry(
             "driver/variant/iris5/src/msm_vidc_power_iris5.c",
             "driver/variant/iris5/src/msm_vidc_iris5.c",
             "driver/platform/art/src/msm_vidc_art.c",
+            "driver/platform/artlh/src/msm_vidc_artlh.c",
         ],
         "CONFIG_MSM_VIDC_SERAPH" : [
             "driver/variant/iris4/src/msm_vidc_buffer_iris4.c",
@@ -120,6 +121,12 @@ module_entry(
             "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
             "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",
             "driver/platform/ar50lt/src/msm_vidc_ravelin.c",
+        ],
+        "CONFIG_MSM_VIDC_SHIKRA" : [
+            "driver/variant/ar50lt/src/msm_vidc_buffer_ar50lt.c",
+            "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
+            "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",
+            "driver/platform/shikra/src/msm_vidc_shikra.c",
         ],
         "CONFIG_MSM_VIDC_SYNX": [
             "driver/vidc/src/msm_vidc_synx.c",
@@ -222,6 +229,7 @@ module_entry(
         ],
         "CONFIG_MSM_VIDC_ART" : [
             "driver/platform/art/src/art.c",
+            "driver/platform/artlh/src/artlh.c",
             "driver/variant/iris5/src/msm_vidc_buffer_iris5.c",
             "driver/variant/iris5/src/msm_vidc_power_iris5.c",
             "driver/variant/iris5/src/msm_vidc_bus_iris5.c",
@@ -249,6 +257,12 @@ module_entry(
         ],
         "CONFIG_MSM_VIDC_RAVELIN" : [
             "driver/platform/ar50lt/src/msm_vidc_ravelin.c",
+            "driver/variant/ar50lt/src/msm_vidc_buffer_ar50lt.c",
+            "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
+            "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",
+        ],
+        "CONFIG_MSM_VIDC_SHIKRA" : [
+            "driver/platform/shikra/src/shikra.c",
             "driver/variant/ar50lt/src/msm_vidc_buffer_ar50lt.c",
             "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
             "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",

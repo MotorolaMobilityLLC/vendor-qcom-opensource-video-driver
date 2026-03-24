@@ -1,5 +1,6 @@
 load("//build/kernel/kleaf:kernel.bzl", "ddk_module", "kernel_module_group")
-load("//build/bazel_common_rules/dist:dist.bzl", "copy_to_dist_dir")
+load("@rules_pkg//pkg:install.bzl", "pkg_install")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 load(":target_variants.bzl", "targets")
 
 def _register_module_to_map(module_map, name, path, config_option, srcs, config_srcs, deps, config_deps):
@@ -123,15 +124,17 @@ def define_target_variant_modules(target, variant, registry, modules, config_opt
         srcs = all_module_rules,
     )
 
-    copy_to_dist_dir(
+    pkg_files(
+        name = kernel_build + "_video_driver_modules_files",
+        srcs = ["{}_video_modules".format(kernel_build)],
+        strip_prefix = strip_prefix.files_only(),
+        visibility = ["//visibility:private"],
+    )
+
+    pkg_install(
         name = "{}_video_driver_modules_dist".format(kernel_build),
-        data = [":{}_video_modules".format(kernel_build)],
-        dist_dir = "out/target/product/{}/dlkm/lib/modules/".format(target),
-        flat = True,
-        wipe_dist_dir = False,
-        allow_duplicate_filenames = False,
-        mode_overrides = {"**/*": "644"},
-        log = "info",
+        srcs = ["{}_video_driver_modules_files".format(kernel_build)],
+        destdir = "out/target/product/{}/dlkm/lib/modules/".format(target),
     )
 
 def define_lunch_target_variant_modules(target, variant, registry, modules, lunch_target = None):
@@ -208,7 +211,9 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
             "CONFIG_MSM_VIDC_{}".format(lunch_target_chora.upper()),
         ]
         print("  config_options =", config_options)
-    elif target in [ "hamoa" ]:
+    elif target in [ "hamoa", "hamoa_la", "shikra" ]:
+        if target == "hamoa_la":
+            target = "hamoa"
         dist_target_name = "{}_video_driver_modules_dist".format(kernel_build)
         print("dist_target_name: " + dist_target_name)
         config_options = [
@@ -267,15 +272,17 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
         srcs = all_module_rules,
     )
 
-    copy_to_dist_dir(
+    pkg_files(
+        name = kernel_build + "_video_driver_modules_files",
+        srcs = ["{}_video_modules".format(kernel_build)],
+        strip_prefix = strip_prefix.files_only(),
+        visibility = ["//visibility:private"],
+    )
+
+    pkg_install(
         name = dist_target_name,
-        data = [":{}_video_modules".format(kernel_build)],
-        dist_dir = "out/target/product/{}/dlkm/lib/modules/".format(target),
-        flat = True,
-        wipe_dist_dir = False,
-        allow_duplicate_filenames = False,
-        mode_overrides = {"**/*": "644"},
-        log = "info",
+        srcs = ["{}_video_driver_modules_files".format(kernel_build)],
+        destdir = "out/target/product/{}/dlkm/lib/modules/".format(target),
     )
 
 def define_consolidate_gki_modules(target, registry, modules, config_options = []):

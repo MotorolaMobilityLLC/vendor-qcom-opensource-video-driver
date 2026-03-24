@@ -440,7 +440,8 @@ static struct msm_platform_inst_capability instance_cap_data_ravelin[] = {
 
 	{SUPER_FRAME, ENC, H264|HEVC,
 		0, 32, 1, 0,
-		V4L2_CID_MPEG_VIDC_SUPERFRAME, 0},
+		V4L2_CID_MPEG_VIDC_SUPERFRAME, 0,
+		CAP_FLAG_DYNAMIC_ALLOWED},
 
 
 	{HEADER_MODE, ENC, CODECS_ALL,
@@ -1075,7 +1076,7 @@ static struct msm_platform_inst_capability instance_cap_data_ravelin[] = {
 		V4L2_MPEG_VIDEO_H264_LEVEL_4_2,
 		V4L2_CID_MPEG_VIDEO_H264_LEVEL,
 		HFI_PROP_LEVEL,
-		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
+		CAP_FLAG_VOLATILE | CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 
 	{LEVEL, DEC, HEVC|HEIC,
 		V4L2_MPEG_VIDEO_HEVC_LEVEL_1,
@@ -1105,7 +1106,7 @@ static struct msm_platform_inst_capability instance_cap_data_ravelin[] = {
 		V4L2_MPEG_VIDEO_HEVC_LEVEL_4_1,
 		V4L2_CID_MPEG_VIDEO_HEVC_LEVEL,
 		HFI_PROP_LEVEL,
-		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
+		CAP_FLAG_VOLATILE | CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 
 	/* TODO: Bring the VP9 Level upstream GKI change, and level cap here:
 	 *	go/videogki
@@ -2197,6 +2198,18 @@ static const u32 ravelin_vdec_output_properties_vp9[] = {
 	HFI_PROP_DPB_LIST,
 };
 
+static const u32 ravelin_venc_input_prop[] = {
+       HFI_PROP_COLOR_FORMAT,
+       HFI_PROP_RAW_RESOLUTION,
+       HFI_PROP_LINEAR_STRIDE_SCANLINE,
+       HFI_PROP_SIGNAL_COLOR_INFO,
+};
+
+static const u32 ravelin_venc_output_prop[] = {
+       HFI_PROP_BITSTREAM_RESOLUTION,
+       HFI_PROP_CROP_OFFSETS,
+};
+
 static const u32 ravelin_msm_vidc_ssr_type[] = {
 	HFI_SSR_TYPE_SW_ERR_FATAL,
 };
@@ -2255,6 +2268,10 @@ static const struct msm_vidc_platform_data ravelin_data = {
 	.dec_output_prop_size_avc = ARRAY_SIZE(ravelin_vdec_output_properties_avc),
 	.dec_output_prop_size_hevc = ARRAY_SIZE(ravelin_vdec_output_properties_hevc),
 	.dec_output_prop_size_vp9 = ARRAY_SIZE(ravelin_vdec_output_properties_vp9),
+	.enc_input_prop = ravelin_venc_input_prop,
+	.enc_input_prop_size = ARRAY_SIZE(ravelin_venc_input_prop),
+	.enc_output_prop = ravelin_venc_output_prop,
+	.enc_output_prop_size = ARRAY_SIZE(ravelin_venc_output_prop),
 
 	.msm_vidc_ssr_type = ravelin_msm_vidc_ssr_type,
 	.msm_vidc_ssr_type_size = ARRAY_SIZE(ravelin_msm_vidc_ssr_type),

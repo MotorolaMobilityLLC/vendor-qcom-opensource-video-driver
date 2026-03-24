@@ -22,6 +22,14 @@ ddk_headers(
 )
 
 ddk_headers(
+    name = "hamoa_la_headers",
+    hdrs = glob([
+      "driver/platform/hamoa/inc/*.h",
+    ]),
+    includes = ["driver/platform/hamoa/inc"]
+)
+
+ddk_headers(
     name = "autogvm_headers",
     hdrs = glob([
       "driver/platform/nordau/inc/*.h",
@@ -110,6 +118,14 @@ ddk_headers(
 )
 
 ddk_headers(
+    name = "artlh_headers",
+    hdrs = glob([
+      "driver/platform/artlh/inc/*.h",
+    ]),
+    includes = ["driver/platform/artlh/inc"]
+)
+
+ddk_headers(
     name = "seraph_headers",
     hdrs = glob([
       "driver/platform/seraph/inc/*.h",
@@ -123,6 +139,14 @@ ddk_headers(
       "driver/platform/alor/inc/*.h",
     ]),
     includes = ["driver/platform/alor/inc"]
+)
+
+ddk_headers(
+    name = "shikra_headers",
+    hdrs = glob([
+      "driver/platform/shikra/inc/*.h",
+    ]),
+    includes = ["driver/platform/shikra/inc"]
 )
 
 ddk_headers(
@@ -166,6 +190,14 @@ ddk_headers(
 )
 
 ddk_headers(
+    name = "ar50lt_headers",
+    hdrs = glob([
+      "driver/variant/ar50lt/inc/*.h",
+    ]),
+    includes = ["driver/variant/ar50lt/inc"]
+)
+
+ddk_headers(
     name = "vidc_headers",
     hdrs = glob([
       "driver/vidc/inc/*.h",
@@ -177,7 +209,7 @@ ddk_headers(
 
 ddk_headers(
     name = "video_driver_headers",
-    hdrs = [":video_uapi_headers", "autogvm_headers", "hamoa_headers", "niobe_headers", "pineapple_headers", "sun_headers", "tuna_headers", "kera_headers", "canoe_headers", "chora_headers", "iris2_headers", "seraph_headers", "alor_headers", "art_headers", "iris3_headers", "iris33_headers", "iris35_headers", "iris36_headers", "iris4_headers", "iris5_headers", "vidc_headers"]
+    hdrs = [":video_uapi_headers", "autogvm_headers", "hamoa_headers", "hamoa_la_headers", "niobe_headers", "pineapple_headers", "sun_headers", "tuna_headers", "kera_headers", "canoe_headers", "chora_headers", "iris2_headers", "seraph_headers", "alor_headers", "shikra_headers", "art_headers", "artlh_headers", "iris3_headers", "iris33_headers", "iris35_headers", "iris36_headers", "iris4_headers", "iris5_headers", "ar50lt_headers", "vidc_headers"]
 )
 
 load(":target.bzl", "define_target_modules")
