@@ -2792,7 +2792,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_artl
 		msm_vidc_adjust_all_intra,
 		NULL},
 
-	{META_EVA_STATS, ENC, HEVC,
+	{META_EVA_STATS, ENC, H264 | HEVC,
 		{0},
 		msm_vidc_adjust_eva_stats,
 		NULL},
