@@ -131,6 +131,14 @@ module_entry(
         "CONFIG_MSM_VIDC_SYNX": [
             "driver/vidc/src/msm_vidc_synx.c",
         ],
+        "CONFIG_MSM_VIDC_PEBBLE" : [
+            "driver/variant/iris4/src/msm_vidc_buffer_iris4.c",
+            "driver/variant/iris4/src/msm_vidc_bus_iris4.c",
+            "driver/variant/iris4/src/msm_vidc_clock_iris4.c",
+            "driver/variant/iris4/src/msm_vidc_power_iris4.c",
+            "driver/variant/iris4/src/msm_vidc_iris4.c",
+            "driver/platform/pebble/src/msm_vidc_pebble.c",
+        ],
     },
     deps = [],
     config_deps = {
@@ -266,6 +274,14 @@ module_entry(
             "driver/variant/ar50lt/src/msm_vidc_buffer_ar50lt.c",
             "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
             "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",
+        ],
+        "CONFIG_MSM_VIDC_PEBBLE" : [
+            "driver/platform/pebble/src/pebble.c",
+            "driver/variant/iris4/src/msm_vidc_buffer_iris4.c",
+            "driver/variant/iris4/src/msm_vidc_power_iris4.c",
+            "driver/variant/iris4/src/msm_vidc_bus_iris4.c",
+            "driver/variant/iris4/src/msm_vidc_clock_iris4.c",
+            "driver/variant/iris4/src/msm_vidc_iris4.c",
         ],
     },
     deps = [],

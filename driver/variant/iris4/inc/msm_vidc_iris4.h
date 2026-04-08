@@ -10,7 +10,8 @@
 struct msm_vidc_core;
 struct v4l2_ctrl;
 
-#if defined(CONFIG_MSM_VIDC_CANOE) || defined(CONFIG_MSM_VIDC_SERAPH)
+#if defined(CONFIG_MSM_VIDC_CANOE) || defined(CONFIG_MSM_VIDC_SERAPH) || \
+defined(CONFIG_MSM_VIDC_PEBBLE)
 int msm_vidc_init_iris4(struct msm_vidc_core *core);
 int msm_vidc_adjust_min_quality_iris4(void *instance, struct v4l2_ctrl *ctrl);
 int msm_vidc_adjust_bitrate_boost_iris4(void *instance, struct v4l2_ctrl *ctrl);

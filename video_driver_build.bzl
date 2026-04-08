@@ -223,6 +223,22 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
             "CONFIG_MSM_VIDC_{}".format(target.upper()),
             ]
         modules = [m for m in modules if m != "video"]
+    elif target == "art":
+        lunch_target_pebble = "pebble"
+        dist_target_name = "{}_video_driver_modules_dist".format(kernel_build)
+        headers += [":{}_headers".format(lunch_target_pebble)]
+        print("dist_target_name: " + dist_target_name)
+        config_options = [
+            "CONFIG_MSM_MMRM",
+            "CONFIG_MSM_VIDC_LLCC",
+            "CONFIG_MSM_VIDC_ANDROID",
+            "CONFIG_MSM_VIDC_MINIDUMP",
+            "CONFIG_MSM_VIDC_DMA_IOMMU_MAPPING",
+            "CONFIG_MSM_VIDC_{}".format(target.upper()),
+            "CONFIG_MSM_VIDC_{}".format(lunch_target_pebble.upper()),
+            "CONFIG_MSM_VIDC_SYNX",
+        ]
+        print("  config_options =", config_options)
     else:
         dist_target_name = "{}_video_driver_modules_dist".format(kernel_build)
         print("dist_target_name: " + dist_target_name)
