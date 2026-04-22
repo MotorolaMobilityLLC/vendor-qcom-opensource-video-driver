@@ -87,10 +87,6 @@
 #include "msm_vidc_shikra.h"
 #include "msm_vidc_ar50lt.h"
 #endif
-#if defined(CONFIG_MSM_VIDC_PEBBLE)
-#include "msm_vidc_pebble.h"
-#include "msm_vidc_iris4.h"
-#endif
 
 #define CAP_TO_8BIT_QP(a) {          \
 	if ((a) < MIN_QP_8BIT)                 \
@@ -391,14 +387,6 @@ static const struct msm_vidc_compat_handle compat_handle[] = {
 		.get_platform_data          = msm_vidc_get_platform_data_shikra,
 		.init_platform              = msm_vidc_init_platform_shikra,
 		.init_vpu                   = msm_vidc_init_ar50lt,
-	},
-#endif
-#if defined(CONFIG_MSM_VIDC_PEBBLE)
-	{
-		.compat                     = "qcom,pebble-vidc",
-		.get_platform_data          = msm_vidc_get_platform_data_pebble,
-		.init_platform              = msm_vidc_init_platform_pebble,
-		.init_vpu                   = msm_vidc_init_iris4,
 	},
 #endif
 
