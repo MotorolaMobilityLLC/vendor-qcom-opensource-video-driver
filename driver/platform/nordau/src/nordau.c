@@ -230,6 +230,8 @@ static struct msm_platform_core_capability core_data_nordau[] = {
 	{SUPPORTS_REQUESTS, 0},
 	{SUPPORTS_FREEZE, 0},
 	{NUM_VPU, 1},
+	{DYNAMIC_CORE_SWITCH, 1},
+	{MULTI_CORE, 1},
 };
 
 static struct msm_platform_inst_capability instance_cap_data_nordau[] = {

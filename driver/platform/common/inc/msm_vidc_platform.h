@@ -461,6 +461,8 @@ int msm_vidc_set_u32_enum(void *instance, enum msm_vidc_inst_capability_type cap
 int msm_vidc_set_constant_quality(void *instance, enum msm_vidc_inst_capability_type cap_id);
 int msm_vidc_set_vbr_related_properties(void *instance, enum msm_vidc_inst_capability_type cap_id);
 int msm_vidc_set_cbr_related_properties(void *instance, enum msm_vidc_inst_capability_type cap_id);
+int msm_vidc_adjust_cac_mode(void *instance, struct v4l2_ctrl *ctrl);
+int msm_vidc_set_cac_mode(void *instance, enum msm_vidc_inst_capability_type cap_id);
 int msm_vidc_set_use_and_mark_ltr(void *instance, enum msm_vidc_inst_capability_type cap_id);
 int msm_vidc_set_nal_length(void *instance, enum msm_vidc_inst_capability_type cap_id);
 int msm_vidc_set_session_priority(void *instance, enum msm_vidc_inst_capability_type cap_id);

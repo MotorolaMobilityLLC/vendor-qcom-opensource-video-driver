@@ -60,6 +60,7 @@ static inline bool is_video_device(struct device *dev)
 		of_device_is_compatible(dev->of_node, "qcom,canoe-vidc-v3") ||
 		of_device_is_compatible(dev->of_node, "qcom,seraph-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,seraph-vidc-v2") ||
+		of_device_is_compatible(dev->of_node, "qcom,pikachu-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,sa8797-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,niobe-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,alor-vidc") ||
@@ -72,7 +73,8 @@ static inline bool is_video_device(struct device *dev)
 		of_device_is_compatible(dev->of_node, "qcom,chora-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,msm-vidc-shikra") ||
 		of_device_is_compatible(dev->of_node, "qcom,msm-vidc-ravelin") ||
-		of_device_is_compatible(dev->of_node, "qcom,artlh-vidc"));
+		of_device_is_compatible(dev->of_node, "qcom,artlh-vidc") ||
+		of_device_is_compatible(dev->of_node, "qcom,pebble-vidc"));
 }
 
 static inline bool is_video_context_bank_device_node(struct device_node *of_node)
@@ -165,6 +167,7 @@ static const struct of_device_id msm_vidc_dt_match[] = {
 	{.compatible = "qcom,art-vidc"},
 	{.compatible = "qcom,seraph-vidc"},
 	{.compatible = "qcom,seraph-vidc-v2"},
+	{.compatible = "qcom,pikachu-vidc"},
 	{.compatible = "qcom,alor-vidc"},
 	{.compatible = "qcom,chora-vidc"},
 	{.compatible = "qcom,sa8797-vidc"},
@@ -182,6 +185,7 @@ static const struct of_device_id msm_vidc_dt_match[] = {
 	{.compatible = "qcom,artlh-vidc"},
 	{.compatible = "qcom,msm-vidc-shikra"},
 	{.compatible = "qcom,artlh-vidc"},
+	{.compatible = "qcom,pebble-vidc"},
 	{.compatible = "qcom,vidc,cb-ns-pxl"},
 	{.compatible = "qcom,vidc,cb-ns"},
 	{.compatible = "qcom,vidc,cb-ns-bitstream"},
@@ -576,8 +580,14 @@ static int msm_vidc_setup_context_bank(struct msm_vidc_core *core,
 	dma_set_max_seg_size(dev, (unsigned int)DMA_BIT_MASK(32));
 	dma_set_seg_boundary(dev, (unsigned long)DMA_BIT_MASK(64));
 
-	iommu_set_fault_handler(cb->domain,
-		msm_vidc_smmu_fault_handler, (void *)core);
+	/*
+	 * Set fault handler only once per domain to avoid kernel warnings.
+	 * Check if handler is NULL before registering to avoid duplicate warnings.
+	 */
+	if (!cb->domain->handler) {
+		iommu_set_fault_handler(cb->domain,
+					msm_vidc_smmu_fault_handler, (void *)core);
+	}
 
 	d_vpr_h(
 		"%s: name %s addr start %x size %x secure %d dma_coherant %d "
@@ -848,7 +858,14 @@ static int msm_vidc_probe_without_context_bank(struct platform_device *pdev,
 				__func__, dev_name(cb->dev));
 			return -EIO;
 		}
-		iommu_set_fault_handler(cb->domain, msm_vidc_smmu_fault_handler, (void *)core);
+		/*
+		 * Set fault handler only once per domain to avoid kernel warnings.
+		 * Check if handler is NULL before registering to avoid duplicate warnings.
+		 */
+		if (!cb->domain->handler) {
+			iommu_set_fault_handler(cb->domain,
+						msm_vidc_smmu_fault_handler, (void *)core);
+		}
 	}
 
 	dma_set_mask_and_coherent(&pdev->dev, DMA_MASK);

@@ -1409,7 +1409,7 @@ _yuv_bufcount_min, is_opb, num_vpp_pipes)           \
 			} else { \
 				total_bitbin_buffers = 5; \
 			} \
-			bitbin_size = bitstream_size * 12 / 10; \
+			bitbin_size = bitstream_size * 17 / 10; \
 			bitbin_size = HFI_ALIGN(bitbin_size, \
 				VENUS_DMA_ALIGNMENT); \
 		} else if ((lcu_size == 16) || (num_vpp_pipes > 1)) { \

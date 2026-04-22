@@ -512,4 +512,24 @@ enum v4l2_mpeg_video_vidc_vvc_tier {
 /* Control to enable/disable multiple slices encoding for multiple tiles */
 #define V4L2_CID_MPEG_VIDEO_VIDC_MULTI_SLICE_MULTI_TILE       (V4L2_CID_MPEG_VIDC_BASE + 0x6F)
 
+/* Control to set/get context adaptive coding mode */
+#define V4L2_CID_MPEG_VIDC_CAC_MODE                  (VIDC_BASE + 0x70)
+/*
+ * content adaptive encoding mode
+ * - VIDC_CAC_MODE_HIGH - Recommended for social media content.
+ *     - Provide higher bitrate savings
+ *     - Delivers perceptual quality optimized for typical social media video characteristics.
+ * - VIDC_CAC_MODE_MED - Recommended for natual camcorder content.
+ *     - Provide average bitrate savings
+ *     - Produces perceptual quality suitable for real world camera footage.
+ * - VIDC_CAC_MODE_LOW - Recommended for graphics-intensive or mixed screen content.
+ *     - Provide lower bitrate savings
+ *     - Ensure perceptual quality tailored for detailed graphical and text-based content.
+ */
+enum v4l2_mpeg_vidc_cac_mode {
+	VIDC_CAC_MODE_HIGH     = 0x0,
+	VIDC_CAC_MODE_MED     = 0x1,
+	VIDC_CAC_MODE_LOW     = 0x2,
+};
+
 #endif

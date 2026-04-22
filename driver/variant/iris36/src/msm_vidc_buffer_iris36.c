@@ -516,9 +516,21 @@ static u32 msm_vidc_encoder_dpb_size_iris36(struct msm_vidc_inst *inst)
 static u32 msm_vidc_encoder_arp_size_iris36(struct msm_vidc_inst *inst)
 {
 	u32 size = 0;
-	bool is_dual_core = vidc_session_is_multicore(inst);
+	bool dual_core_session = vidc_session_is_multicore(inst);
+	bool dynamic_core_switch = false;
+	bool multi_core_platform = false;
+	struct msm_vidc_core *core = NULL;
 
-	HFI_BUFFER_ARP_ENC(size, is_dual_core);
+	core = inst->core;
+	dynamic_core_switch = core->capabilities[DYNAMIC_CORE_SWITCH].value;
+	multi_core_platform = core->capabilities[MULTI_CORE].value;
+
+	/* Extended ARP size required for 2 cases in the case of a multicore platform:
+	 * 1. Session is dual core
+	 * 2. Dynamic core switching is supported
+	 */
+	HFI_BUFFER_ARP_ENC(size,
+		(multi_core_platform && (dual_core_session || dynamic_core_switch)));
 	i_vpr_l(inst, "%s: size %d\n", __func__, size);
 	return size;
 }

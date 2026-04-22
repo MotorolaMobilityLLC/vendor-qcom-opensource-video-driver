@@ -301,8 +301,8 @@ static struct msm_platform_core_capability core_data_nordau[] = {
 	{MAX_NUM_4K_SESSIONS, 16},
 	{MAX_NUM_8K_SESSIONS, 1},
 	{MAX_SECURE_SESSION_COUNT, 4},
-	{MAX_RT_MBPF, 174080},	/* (8192x4352)/256 + (4096x2176)/256*/
-	{MAX_MBPF, 278528}, /* ((8192x4352)/256) * 2 */
+	{MAX_RT_MBPF, 765952},	/* ((4096*2176)/256) * 22 */
+	{MAX_MBPF, 765952}, /* ((4096*2176)/256) * 22 */
 	{MAX_MBPS, 17925000},	/* max_load
 				 * 3840x2176@550fps
 				 */
@@ -333,6 +333,8 @@ static struct msm_platform_core_capability core_data_nordau[] = {
 	{SUPPORTS_REQUESTS, 1},
 	{SUPPORTS_FREEZE, 0},
 	{NUM_VPU, 1},
+	{DYNAMIC_CORE_SWITCH, 1},
+	{MULTI_CORE, 1},
 	{SKIP_DELAYED_UNMAP, 1},
 };
 
@@ -459,7 +461,8 @@ static struct msm_platform_inst_capability instance_cap_data_nordau[] = {
 	/* (4096 * 2304) / 256 */
 	{BATCH_FPS, DEC, H264 | HEVC | VP9 | AV1, 1, 120, 1, 120},
 
-	{SECURE_MBPF, ENC | DEC, H264 | HEVC | VP9 | AV1, 64, 36864, 1, 36864},
+	{SECURE_MBPF, ENC | DEC, H264 | HEVC | VP9 | AV1 | MPEG2,
+		64, 36864, 1, 36864},
 
 	{SECURE_MBPF, ENC, HEVC, 36, 36864, 1, 36864},
 

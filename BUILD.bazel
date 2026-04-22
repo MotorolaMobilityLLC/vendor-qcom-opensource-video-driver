@@ -134,6 +134,14 @@ ddk_headers(
 )
 
 ddk_headers(
+    name = "pikachu_headers",
+    hdrs = glob([
+      "driver/platform/pikachu/inc/*.h",
+    ]),
+    includes = ["driver/platform/pikachu/inc"]
+)
+
+ddk_headers(
     name = "alor_headers",
     hdrs = glob([
       "driver/platform/alor/inc/*.h",
@@ -217,7 +225,8 @@ ddk_headers(
 
 ddk_headers(
     name = "video_driver_headers",
-    hdrs = [":video_uapi_headers", "autogvm_headers", "hamoa_headers", "hamoa_la_headers", "niobe_headers", "pineapple_headers", "sun_headers", "tuna_headers", "kera_headers", "canoe_headers", "chora_headers", "iris2_headers", "seraph_headers", "alor_headers", "shikra_headers", "art_headers", "artlh_headers", "pebble_headers", "iris3_headers", "iris33_headers", "iris35_headers", "iris36_headers", "iris4_headers", "iris5_headers", "ar50lt_headers", "vidc_headers"]
+    hdrs = [":video_uapi_headers", "autogvm_headers", "hamoa_headers", "hamoa_la_headers", "niobe_headers", "pineapple_headers", "sun_headers", "tuna_headers", "kera_headers", "canoe_headers", "chora_headers", "iris2_headers",
+"seraph_headers", "pikachu_headers", "alor_headers", "shikra_headers", "art_headers", "artlh_headers", "pebble_headers", "iris3_headers", "iris33_headers", "iris35_headers", "iris36_headers", "iris4_headers", "iris5_headers", "ar50lt_headers", "vidc_headers"]
 )
 
 load(":target.bzl", "define_target_modules")

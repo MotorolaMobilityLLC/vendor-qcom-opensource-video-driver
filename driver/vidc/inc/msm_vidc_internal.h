@@ -86,6 +86,12 @@ enum msm_vidc_log_encode_mode {
 	MSM_VIDC_LOG_VIDEO_TYPE_SDR  = 0x2,
 };
 
+enum msm_vidc_cac_mode {
+	MSM_VIDC_CAC_MODE_HIGH    = 0x0,
+	MSM_VIDC_CAC_MODE_MED    = 0x1,
+	MSM_VIDC_CAC_MODE_LOW    = 0x2,
+};
+
 #define MSM_VIDC_METADATA_SIZE             (4 * 4096) /* 16 KB */
 #define ENCODE_INPUT_METADATA_SIZE         (512 * 4096) /* 2 MB */
 #define DECODE_INPUT_METADATA_SIZE         MSM_VIDC_METADATA_SIZE
@@ -103,7 +109,7 @@ enum msm_vidc_log_encode_mode {
 #define MAXIMUM_VP9_FPS   60
 #define NRT_PRIORITY_OFFSET        2
 #define RT_DEC_DOWN_PRORITY_OFFSET 1
-#define MAX_SUPPORTED_INSTANCES  16
+#define MAX_SUPPORTED_INSTANCES  32
 #define DEFAULT_BSE_VPP_DELAY    2
 #define MAX_CAP_PARENTS          20
 #define MAX_CAP_CHILDREN         25
@@ -114,6 +120,7 @@ enum msm_vidc_log_encode_mode {
 #define CODED_FRAMES_PROGRESSIVE 0x0
 #define CODED_FRAMES_INTERLACE 0x1
 #define MAX_VP9D_INST_COUNT     6
+#define MAX_MPEG2D_INST_COUNT   1
 /* TODO: move below macros to waipio.c */
 #define MAX_ENH_LAYER_HB        3
 #define MAX_HEVC_VBR_ENH_LAYER_SLIDING_WINDOW         5
@@ -131,6 +138,8 @@ enum msm_vidc_log_encode_mode {
 #define MIN_AVC_SLICE_WIDTH                 192
 #define MIN_SLICE_HEIGHT                    128
 #define MAX_BITRATE_BOOST                    25
+#define MAX_BITRATE_BOOST_IRIS5             200
+#define DEFAULT_BITRATE_BOOST_IRIS5          25
 #define MAX_SUPPORTED_MIN_QUALITY            70
 #define MIN_CHROMA_QP_OFFSET                -12
 #define MAX_CHROMA_QP_OFFSET                  0
@@ -329,6 +338,7 @@ enum msm_vidc_log_encode_mode {
 	CAP(ALL_INTRA)                            \
 	CAP(MIN_QUALITY)                          \
 	CAP(CONTENT_ADAPTIVE_CODING)              \
+	CAP(CONTENT_ADAPTIVE_CODING_MODE)         \
 	CAP(BLUR_TYPES)                           \
 	CAP(REQUEST_PREPROCESS)                   \
 	CAP(SLICE_MODE)                           \
@@ -712,6 +722,8 @@ enum msm_vidc_core_capability_type {
 	SKIP_DELAYED_UNMAP,
 	SUPPORTS_CROP_SCALING,
 	CACHE_OPS_REQUIRED,
+	DYNAMIC_CORE_SWITCH,
+	MULTI_CORE,
 	CORE_CAP_MAX,
 };
 

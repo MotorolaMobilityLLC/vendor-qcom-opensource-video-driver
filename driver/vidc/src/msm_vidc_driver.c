@@ -233,7 +233,7 @@ void print_vidc_buffer(u32 tag, const char *tag_str, const char *str, struct msm
 		return;
 
 	dbuf = (struct dma_buf *)vbuf->dmabuf;
-	if (dbuf && dbuf->file) {
+	if (dbuf && vbuf->dbuf_get && dbuf->file) {
 		f_inode = file_inode(dbuf->file);
 		if (f_inode) {
 			inode_num = f_inode->i_ino;
@@ -3997,7 +3997,16 @@ int msm_vidc_remove_dangling_session(struct msm_vidc_inst *inst)
 	struct msm_vidc_core *core;
 	u32 count = 0, dcount = 0;
 
+	if (!inst) {
+		d_vpr_e("%s: Invalid instance\n", __func__);
+		return -EINVAL;
+	}
+
 	core = inst->core;
+	if (!core) {
+		d_vpr_e("%s: session is probably cleaned up\n", __func__);
+		return 0;
+	}
 
 	core_lock(core, __func__);
 	list_for_each_entry_safe(i, temp, &core->dangling_instances, list) {
@@ -4677,6 +4686,12 @@ int msm_vidc_core_init(struct msm_vidc_core *core)
 	msm_vidc_change_core_sub_state(core, CORE_SUBSTATE_PM_SUSPEND, 0, __func__);
 	msm_vidc_change_core_sub_state(core, CORE_SUBSTATE_PAGE_FAULT, 0, __func__);
 
+	/* Allot session ID as 0x7FFF0000 in core-Init and increment sequentially
+	 * by 1 for every session and when it eventually crosses INT_MAX value
+	 * which is 0xFFFFFFFF, we reset again to 0x7FFF0000 during session open,
+	 * which is most unlikely.
+	 */
+	core->session_id = 0x7FFF0000;
 	rc = venus_hfi_core_init(core);
 	if (rc) {
 		msm_vidc_change_core_state(core, MSM_VIDC_CORE_ERROR, __func__);
@@ -4729,6 +4744,15 @@ int msm_vidc_inst_timeout(struct msm_vidc_inst *inst)
 	core = inst->core;
 
 	core_lock(core, __func__);
+	/*
+	 * In case of hw virtualization, set session state to error
+	 * and wait for pvm to perform cleanup.
+	 */
+	if (core->full_virtualization_data.virtualization_en) {
+		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
+		goto unlock;
+	}
+
 	/*
 	 * All sessions will be removed from core list in core deinit,
 	 * do not deinit core from a session which is not present in
@@ -5002,7 +5026,6 @@ unlock:
 void msm_vidc_hw_virt_ssr_handler(struct work_struct *work)
 {
 	struct msm_vidc_core *core = NULL;
-	struct msm_vidc_inst *i = NULL, *temp = NULL;
 	struct hfi_packet pkt = {};
 
 	core = container_of(work, struct msm_vidc_core, full_virt_ssr_work);
@@ -5020,10 +5043,6 @@ void msm_vidc_hw_virt_ssr_handler(struct work_struct *work)
 	pkt.type = HFI_SYS_ERROR_FATAL;
 
 	handle_system_error(core, &pkt);
-
-	/* clear dangling session list */
-	list_for_each_entry_safe(i, temp, &core->dangling_instances, list)
-		list_del_init(&i->list);
 }
 
 void msm_vidc_ssr_handler(struct work_struct *work)
@@ -5495,7 +5514,6 @@ static void msm_vidc_close_helper(struct kref *kref)
 	 * So acquire lock before calling vb2q_deinit.
 	 */
 	inst_lock(inst, __func__);
-	msm_vidc_vb2_queue_deinit(inst);
 	msm_vidc_v4l2_fh_deinit(inst);
 	inst_unlock(inst, __func__);
 	destroy_workqueue(inst->workq);
@@ -6250,8 +6268,8 @@ static int msm_vidc_check_max_sessions(struct msm_vidc_inst *inst)
 			continue;
 
 		if (is_decode_session(i)) {
-			width = i->fmts[INPUT_PORT].fmt.pix_mp.width;
-			height = i->fmts[INPUT_PORT].fmt.pix_mp.height;
+			width = max(i->fmts[INPUT_PORT].fmt.pix_mp.width, i->crop.width);
+			height = max(i->fmts[INPUT_PORT].fmt.pix_mp.height, i->crop.height);
 		} else if (is_encode_session(i)) {
 			width = i->crop.width;
 			height = i->crop.height;

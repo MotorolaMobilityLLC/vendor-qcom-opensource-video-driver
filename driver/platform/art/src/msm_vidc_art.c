@@ -84,7 +84,7 @@ static const struct msm_platform_core_capability core_data_art[] = {
 	 * which is greater than 4096x2176@120fps,
 	 * 8192x4320@48fps
 	 */
-	{MAX_IMAGE_MBPF, 1048576},  /* (16384x16384)/256 */
+	{MAX_IMAGE_MBPF, 4194304},  /* (32768x32768)/256 */
 	{MAX_MBPF_HQ, 8160}, /* ((1920x1088)/256) */
 	{MAX_MBPS_HQ, 489600}, /* ((1920x1088)/256)@60fps */
 	/*
@@ -136,7 +136,7 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 
 	{FRAME_WIDTH, DEC, VVC, 64, 8192, 1, 1920},
 
-	{FRAME_WIDTH, ENC, HEIC, 128, 16384, 1, 16384},
+	{FRAME_WIDTH, ENC, HEIC, 128, 32768, 1, 32768},
 
 	{FRAME_HEIGHT, DEC | ENC, CODECS_ALL, 96, 8192, 1, 1080},
 
@@ -144,7 +144,7 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 
 	{FRAME_HEIGHT, DEC, VVC, 64, 8192, 1, 1080},
 
-	{FRAME_HEIGHT, ENC, HEIC, 128, 16384, 1, 16384},
+	{FRAME_HEIGHT, ENC, HEIC, 128, 32768, 1, 32768},
 
 	{LOSSLESS_FRAME_WIDTH, ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
@@ -214,8 +214,8 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 
 	{MBPF, ENC, HEVC | APV, 36, 138240, 1, 138240},
 
-	/* ((16384x16384)/256) */
-	{MBPF, ENC, HEIC, 36, 1048576, 1, 1048576},
+	/* ((32768x32768)/256) */
+	{MBPF, ENC, HEIC, 36, 4194304, 1, 4194304},
 
 	{MBPF, DEC, CODECS_ALL, 36, 138240, 1, 138240},
 
@@ -823,6 +823,17 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		HFI_PROP_CONTENT_ADAPTIVE_CODING,
 		CAP_FLAG_OUTPUT_PORT},
 
+	{CONTENT_ADAPTIVE_CODING_MODE, ENC, H264 | HEVC,
+		MSM_VIDC_CAC_MODE_HIGH,
+		MSM_VIDC_CAC_MODE_LOW,
+		BIT(MSM_VIDC_CAC_MODE_HIGH) |
+		BIT(MSM_VIDC_CAC_MODE_MED) |
+		BIT(MSM_VIDC_CAC_MODE_LOW),
+		MSM_VIDC_CAC_MODE_MED,
+		V4L2_CID_MPEG_VIDC_CAC_MODE,
+		HFI_PROP_CONTENT_ADAPTIVE_CODING_MODE,
+		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
+
 	{REQUEST_PREPROCESS, ENC, H264 | HEVC,
 		MSM_VIDC_PREPROCESS_NONE,
 		MSM_VIDC_PREPROCESS_TYPE0,
@@ -833,7 +844,7 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 
 	{BITRATE_BOOST, ENC, H264 | HEVC,
-		0, MAX_BITRATE_BOOST, 25, MAX_BITRATE_BOOST,
+		0, MAX_BITRATE_BOOST_IRIS5, 1, DEFAULT_BITRATE_BOOST_IRIS5,
 		V4L2_CID_MPEG_VIDC_QUALITY_BITRATE_BOOST,
 		HFI_PROP_BITRATE_BOOST,
 		CAP_FLAG_OUTPUT_PORT},
@@ -2501,9 +2512,14 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		msm_vidc_set_u32},
 
 	{CONTENT_ADAPTIVE_CODING, ENC, H264 | HEVC,
-		{REQUEST_PREPROCESS},
+		{REQUEST_PREPROCESS, CONTENT_ADAPTIVE_CODING_MODE},
 		msm_vidc_adjust_brs,
 		msm_vidc_set_vbr_related_properties},
+
+	{CONTENT_ADAPTIVE_CODING_MODE, ENC, H264 | HEVC,
+		{0},
+		msm_vidc_adjust_cac_mode,
+		msm_vidc_set_cac_mode},
 
 	{REQUEST_PREPROCESS, ENC, H264 | HEVC,
 		{0},

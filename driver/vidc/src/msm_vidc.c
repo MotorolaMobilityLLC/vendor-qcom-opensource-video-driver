@@ -799,7 +799,11 @@ void *msm_vidc_open(struct msm_vidc_core *core, u32 session_type, struct file *f
 
 	inst->core = core;
 	inst->domain = session_type;
-	inst->session_id = hash32_ptr(inst);
+	core_lock(core, __func__);
+	if (!core->session_id)
+		core->session_id = 0x7FFF0000;
+	inst->session_id = core->session_id++;
+	core_unlock(core, __func__);
 	msm_vidc_update_state(inst, MSM_VIDC_OPEN, __func__);
 	inst->sub_state = MSM_VIDC_SUB_STATE_NONE;
 	strscpy(inst->sub_state_name, "SUB_STATE_NONE", sizeof(inst->sub_state_name));
@@ -907,7 +911,8 @@ void *msm_vidc_open(struct msm_vidc_core *core, u32 session_type, struct file *f
 
 	rc = msm_vidc_session_open(inst);
 	if (rc) {
-		msm_vidc_core_deinit(core, true);
+		if (!core->full_virtualization_data.virtualization_en)
+			msm_vidc_core_deinit(core, true);
 		goto fail_session_open;
 	}
 
@@ -961,6 +966,12 @@ int msm_vidc_close(struct msm_vidc_inst *inst, struct file *filp)
 	/* print internal buffer memory usage stats */
 	msm_vidc_print_memory_stats(inst);
 	msm_vidc_print_residency_stats(core);
+	/*
+	 * vb2_queue_deinit() must happen before session close so that
+	 * venus_hfi_stop() (called from stop_streaming vb2 callback)
+	 * can succeed with a valid inst->packet.
+	 */
+	msm_vidc_vb2_queue_deinit(inst);
 	msm_vidc_session_close(inst);
 	msm_vidc_change_state(inst, MSM_VIDC_CLOSE, __func__);
 	inst->sub_state = MSM_VIDC_SUB_STATE_NONE;

@@ -60,6 +60,7 @@
 #endif
 #if defined(CONFIG_MSM_VIDC_SERAPH)
 #include "msm_vidc_seraph.h"
+#include "msm_vidc_pikachu.h"
 #include "msm_vidc_iris4.h"
 #endif
 #if defined(CONFIG_MSM_VIDC_NORDAU)
@@ -86,6 +87,10 @@
 #if defined(CONFIG_MSM_VIDC_SHIKRA)
 #include "msm_vidc_shikra.h"
 #include "msm_vidc_ar50lt.h"
+#endif
+#if defined(CONFIG_MSM_VIDC_PEBBLE)
+#include "msm_vidc_pebble.h"
+#include "msm_vidc_iris4.h"
 #endif
 
 #define CAP_TO_8BIT_QP(a) {          \
@@ -364,6 +369,12 @@ static const struct msm_vidc_compat_handle compat_handle[] = {
 		.init_platform              = msm_vidc_init_platform_seraph,
 		.init_vpu                  = msm_vidc_init_iris4,
 	},
+	{
+		.compat                     = "qcom,pikachu-vidc",
+		.get_platform_data          = msm_vidc_get_platform_data_pikachu,
+		.init_platform              = msm_vidc_init_platform_pikachu,
+		.init_vpu                   = msm_vidc_init_iris4,
+	},
 #endif
 #if defined(CONFIG_MSM_VIDC_NORDAU)
 	{
@@ -387,6 +398,14 @@ static const struct msm_vidc_compat_handle compat_handle[] = {
 		.get_platform_data          = msm_vidc_get_platform_data_shikra,
 		.init_platform              = msm_vidc_init_platform_shikra,
 		.init_vpu                   = msm_vidc_init_ar50lt,
+	},
+#endif
+#if defined(CONFIG_MSM_VIDC_PEBBLE)
+	{
+		.compat                     = "qcom,pebble-vidc",
+		.get_platform_data          = msm_vidc_get_platform_data_pebble,
+		.init_platform              = msm_vidc_init_platform_pebble,
+		.init_vpu                   = msm_vidc_init_iris4,
 	},
 #endif
 
@@ -1057,6 +1076,7 @@ int msm_vidc_v4l2_to_hfi_enum(struct msm_vidc_inst *inst,
 	case BLUR_TYPES:
 	case LOG_VIDEO_ENCODE:
 	case PARTITION_ID:
+	case CONTENT_ADAPTIVE_CODING_MODE:
 		*value = inst->capabilities[cap_id].value;
 		return 0;
 	case LAYER_TYPE:
@@ -3046,6 +3066,34 @@ adjust:
 	return 0;
 }
 
+int msm_vidc_adjust_cac_mode(void *instance, struct v4l2_ctrl *ctrl)
+{
+	s32 adjusted_value;
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+	s64 cac_enable = -1;
+
+	adjusted_value = ctrl ? ctrl->val :
+		inst->capabilities[CONTENT_ADAPTIVE_CODING_MODE].value;
+
+	if (inst->bufq[OUTPUT_PORT].vb2q->streaming)
+		return 0;
+
+	if (msm_vidc_get_parent_value(inst, CONTENT_ADAPTIVE_CODING_MODE,
+				      CONTENT_ADAPTIVE_CODING, &cac_enable, __func__))
+		return -EINVAL;
+
+	if (cac_enable == 0) {
+		adjusted_value = MSM_VIDC_CAC_MODE_MED;
+		goto adjust;
+	}
+
+adjust:
+	msm_vidc_update_cap_value(inst, CONTENT_ADAPTIVE_CODING_MODE,
+				  adjusted_value, __func__);
+
+	return 0;
+}
+
 int msm_vidc_adjust_bitrate_boost(void *instance, struct v4l2_ctrl *ctrl)
 {
 	s32 adjusted_value;
@@ -4107,6 +4155,31 @@ int msm_vidc_set_vbr_related_properties(void *instance,
 	hfi_value = inst->capabilities[cap_id].value;
 
 	rc = msm_vidc_packetize_control(inst, cap_id, HFI_PAYLOAD_U32,
+					&hfi_value, sizeof(u32), __func__);
+
+	return rc;
+}
+
+int msm_vidc_set_cac_mode(void *instance,
+			  enum msm_vidc_inst_capability_type cap_id)
+{
+	int rc = 0;
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+	u32 hfi_value = 0;
+	s64 cac_enable = -1;
+
+	if (msm_vidc_get_parent_value(inst, cap_id,
+				      CONTENT_ADAPTIVE_CODING, &cac_enable, __func__))
+		return -EINVAL;
+
+	if (cac_enable == 0)
+		return 0;
+
+	rc = msm_vidc_v4l2_to_hfi_enum(inst, cap_id, &hfi_value);
+	if (rc)
+		return -EINVAL;
+
+	rc = msm_vidc_packetize_control(inst, cap_id, HFI_PAYLOAD_U32_ENUM,
 					&hfi_value, sizeof(u32), __func__);
 
 	return rc;

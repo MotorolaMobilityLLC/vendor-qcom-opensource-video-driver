@@ -228,6 +228,13 @@ static const char *const log_video_mode_type[] = {
 	NULL,
 };
 
+static const char *const cac_mode_type[] = {
+	"CAC_MODE_HIGH",
+	"CAC_MODE_MED",
+	"CAC_MODE_LOW",
+	NULL,
+};
+
 static const char *const mpeg_video_vidc_fence_type[] = {
 	"Fence None",
 	"Sw Fence",
@@ -290,6 +297,8 @@ static const char * const *msm_vidc_get_qmenu_type(
 		return mpeg_video_vidc_ir_type;
 	case LOG_VIDEO_ENCODE:
 		return log_video_mode_type;
+	case CONTENT_ADAPTIVE_CODING_MODE:
+		return cac_mode_type;
 	case INPUT_RX_FENCE_TYPE:
 	case INPUT_TX_FENCE_TYPE:
 	case OUTPUT_RX_FENCE_TYPE:
