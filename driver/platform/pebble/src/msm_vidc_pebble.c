@@ -1732,8 +1732,8 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 
 	{PIPE, DEC | ENC, H264 | HEVC | VP9 | HEIC | AV1,
 		MSM_VIDC_PIPE_1,
-		MSM_VIDC_PIPE_1, 1,
-		MSM_VIDC_PIPE_1,
+		MSM_VIDC_PIPE_2, 1,
+		MSM_VIDC_PIPE_2,
 		0,
 		HFI_PROP_PIPE},
 
@@ -2868,7 +2868,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 		NULL},
 
 	{META_ROI_INFO, ENC, H264 | HEVC,
-		{MIN_QUALITY, IR_PERIOD, BLUR_TYPES},
+		{IR_PERIOD, BLUR_TYPES},
 		msm_vidc_adjust_roi_info_iris4,
 		NULL},
 
