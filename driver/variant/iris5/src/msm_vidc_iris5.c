@@ -353,17 +353,6 @@ static int __program_bootup_registers_iris5(struct msm_vidc_core *core)
 			return rc;
 	}
 
-	/* Based on below register programming, firmware WA for art-v2 would be enabled */
-	if (of_device_is_compatible(dev->of_node, "qcom,art-vidc-v2")) {
-		rc = __write_register(core, WRAPPER_IRIS_VCODEC_VPU_WRAPPER_SPARE_0_IRIS5, 0x1);
-		if (rc)
-			return rc;
-	} else {
-		rc = __write_register(core, WRAPPER_IRIS_VCODEC_VPU_WRAPPER_SPARE_0_IRIS5, 0x0);
-		if (rc)
-			return rc;
-	}
-
 	return 0;
 }
 
