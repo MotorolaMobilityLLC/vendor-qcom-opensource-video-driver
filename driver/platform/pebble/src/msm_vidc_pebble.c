@@ -1072,6 +1072,17 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 		HFI_PROP_CONTENT_ADAPTIVE_CODING,
 		CAP_FLAG_OUTPUT_PORT},
 
+	{CONTENT_ADAPTIVE_CODING_MODE, ENC, H264 | HEVC,
+		MSM_VIDC_CAC_MODE_HIGH,
+		MSM_VIDC_CAC_MODE_LOW,
+		BIT(MSM_VIDC_CAC_MODE_HIGH) |
+		BIT(MSM_VIDC_CAC_MODE_MED) |
+		BIT(MSM_VIDC_CAC_MODE_LOW),
+		MSM_VIDC_CAC_MODE_MED,
+		V4L2_CID_MPEG_VIDC_CAC_MODE,
+		HFI_PROP_CONTENT_ADAPTIVE_CODING_MODE,
+		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
+
 	{REQUEST_PREPROCESS, ENC, H264 | HEVC,
 		MSM_VIDC_PREPROCESS_NONE,
 		MSM_VIDC_PREPROCESS_TYPE0,
@@ -1082,7 +1093,7 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 
 	{BITRATE_BOOST, ENC, H264 | HEVC,
-		0, MAX_BITRATE_BOOST, 25, MAX_BITRATE_BOOST,
+		0, MAX_BITRATE_BOOST_IRIS4, 1, DEFAULT_BITRATE_BOOST_IRIS4,
 		V4L2_CID_MPEG_VIDC_QUALITY_BITRATE_BOOST,
 		HFI_PROP_BITRATE_BOOST,
 		CAP_FLAG_OUTPUT_PORT},
@@ -2527,9 +2538,14 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 		msm_vidc_set_u32},
 
 	{CONTENT_ADAPTIVE_CODING, ENC, H264 | HEVC,
-		{REQUEST_PREPROCESS},
+		{REQUEST_PREPROCESS, CONTENT_ADAPTIVE_CODING_MODE},
 		msm_vidc_adjust_brs,
 		msm_vidc_set_vbr_related_properties},
+
+	{CONTENT_ADAPTIVE_CODING_MODE, ENC, H264 | HEVC,
+		{0},
+		msm_vidc_adjust_cac_mode,
+		msm_vidc_set_cac_mode},
 
 	{REQUEST_PREPROCESS, ENC, H264 | HEVC,
 		{0},
