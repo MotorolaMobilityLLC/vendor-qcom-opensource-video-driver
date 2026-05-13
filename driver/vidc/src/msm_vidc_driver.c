@@ -5287,6 +5287,8 @@ int msm_vidc_flush_buffers(struct msm_vidc_inst *inst,
 						}
 					}
 					buf->data_size = 0;
+					buf->attr &= ~MSM_VIDC_ATTR_DEFERRED;
+					buf->attr &= ~MSM_VIDC_ATTR_QUEUED;
 					msm_vidc_vb2_buffer_done(inst, buf);
 				}
 			}
