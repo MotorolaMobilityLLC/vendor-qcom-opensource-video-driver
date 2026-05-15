@@ -2251,6 +2251,17 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 		V4L2_CID_MPEG_VIDC_HEIF_TILES,
 		HFI_PROP_HEIF_TILES,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
+
+	{HDR_FORMAT, ENC, HEVC,
+		MSM_VIDC_HDR_FMT_NONE,
+		MSM_VIDC_HDR_FMT_VIVID,
+		BIT(MSM_VIDC_HDR_FMT_NONE) |
+		BIT(MSM_VIDC_HDR_FMT_HDR10_PLUS) |
+		BIT(MSM_VIDC_HDR_FMT_VIVID),
+		MSM_VIDC_HDR_FMT_NONE,
+		V4L2_CID_MPEG_VIDC_HDR_FORMAT,
+		HFI_PROP_HDR_FORMAT,
+		CAP_FLAG_INPUT_PORT | CAP_FLAG_MENU},
 };
 
 static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebble[] = {
@@ -2918,6 +2929,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 		{LOOKAHEAD_ENCODE_SIZE},
 		msm_vidc_adjust_lookahead_encode_enable,
 		NULL},
+
+	{HDR_FORMAT, ENC, HEVC,
+		{0},
+		NULL,
+		msm_vidc_set_hdr_format},
 
 	{LOOKAHEAD_ENCODE_SIZE, ENC, H264 | HEVC,
 		{0},
