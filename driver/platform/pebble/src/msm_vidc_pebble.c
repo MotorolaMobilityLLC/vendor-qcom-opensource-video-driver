@@ -2314,17 +2314,17 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 	{INPUT_RX_FENCE_TYPE, DEC, H264 | HEVC | VP9 | AV1,
 		{0},
 		msm_vidc_adjust_dec_input_rx_fence_type,
-		NULL},
+		msm_vidc_set_u32},
 
 	{INPUT_TX_FENCE_TYPE, DEC, H264 | HEVC | VP9 | AV1,
 		{0},
 		msm_vidc_adjust_dec_input_tx_fence_type,
-		NULL},
+		msm_vidc_set_u32},
 
 	{OUTPUT_TX_FENCE_TYPE, DEC, H264 | HEVC | VP9 | AV1,
 		{0},
 		msm_vidc_adjust_dec_output_tx_fence_type,
-		NULL},
+		msm_vidc_set_u32},
 
 	{OUTPUT_RX_FENCE_TYPE, DEC, H264 | HEVC | VP9 | AV1,
 		{0},
@@ -3084,12 +3084,16 @@ static const u32 pebble_vdec_input_properties_avc[] = {
 	HFI_PROP_NO_OUTPUT,
 	HFI_PROP_SUBFRAME_INPUT,
 	HFI_PROP_DPB_LIST,
+	HFI_PROP_TX_FENCE_ID_INPUT,
+	HFI_PROP_RX_FENCE_ID_INPUT,
 };
 
 static const u32 pebble_vdec_input_properties_hevc[] = {
 	HFI_PROP_NO_OUTPUT,
 	HFI_PROP_SUBFRAME_INPUT,
 	HFI_PROP_DPB_LIST,
+	HFI_PROP_TX_FENCE_ID_INPUT,
+	HFI_PROP_RX_FENCE_ID_INPUT,
 };
 
 static const u32 pebble_vdec_input_properties_vp9[] = {
@@ -3111,14 +3115,16 @@ static const u32 pebble_vdec_output_properties_avc[] = {
 	HFI_PROP_WORST_COMPLEXITY_FACTOR,
 	HFI_PROP_PICTURE_TYPE,
 	HFI_PROP_CABAC_SESSION,
-	HFI_PROP_FENCE_OUTPUT,
+	HFI_PROP_TX_FENCE_ID_OUTPUT,
+	HFI_PROP_RX_FENCE_ID_OUTPUT,
 };
 
 static const u32 pebble_vdec_output_properties_hevc[] = {
 	HFI_PROP_WORST_COMPRESSION_RATIO,
 	HFI_PROP_WORST_COMPLEXITY_FACTOR,
 	HFI_PROP_PICTURE_TYPE,
-	HFI_PROP_FENCE_OUTPUT,
+	HFI_PROP_TX_FENCE_ID_OUTPUT,
+	HFI_PROP_RX_FENCE_ID_OUTPUT,
 };
 
 static const u32 pebble_vdec_output_properties_vp9[] = {
