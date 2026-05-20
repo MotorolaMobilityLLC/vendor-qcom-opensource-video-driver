@@ -491,5 +491,5 @@ int msm_vidc_adjust_bitdepth(void *instance, struct v4l2_ctrl *ctrl);
 int msm_vidc_adjust_req_sync_frame(void *instance, struct v4l2_ctrl *ctrl);
 int msm_vidc_set_ring_buffer_count(void *instance,
 	enum msm_vidc_inst_capability_type cap_id);
-
+int msm_vidc_set_hdr_format(void *instance, enum msm_vidc_inst_capability_type cap_id);
 #endif // _MSM_VIDC_PLATFORM_H_

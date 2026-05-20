@@ -631,8 +631,21 @@ static u32 msm_vidc_encoder_output_size_iris5(struct msm_vidc_inst *inst)
 		return frame_size;
 	}
 
-	if (codec == MSM_VIDC_HEVC || codec == MSM_VIDC_HEIC)
-		is_ten_bit = true;
+	if (codec == MSM_VIDC_HEVC || codec == MSM_VIDC_HEIC) {
+		u32 pixfmt = inst->capabilities[PIX_FMTS].value;
+		u32 profile = inst->capabilities[PROFILE].value;
+
+		if (is_10bit_colorformat(pixfmt) ||
+		    profile == V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10 ||
+		    profile == V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_STILL_PICTURE ||
+		    profile == V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_MULTIVIEW)
+			is_ten_bit = true;
+
+		i_vpr_l(inst,
+			"%s: codec %#x pixfmt %#x profile %u is_ten_bit %d width %u height %u\n",
+			__func__, codec, pixfmt, profile, is_ten_bit,
+			f->fmt.pix_mp.width, f->fmt.pix_mp.height);
+	}
 
 	bitrate_mode = inst->capabilities[BITRATE_MODE].value;
 	frame_rc = inst->capabilities[FRAME_RC_ENABLE].value;

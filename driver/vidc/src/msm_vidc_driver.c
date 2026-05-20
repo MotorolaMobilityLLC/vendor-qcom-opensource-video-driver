@@ -3275,6 +3275,35 @@ int msm_vidc_alloc_and_queue_input_internal_buffers(struct msm_vidc_inst *inst)
 	return rc;
 }
 
+static bool msm_vidc_is_enc_iframe(struct msm_vidc_inst *inst, struct msm_vidc_buffer *buf)
+{
+	u32 gop_size;
+	u32 etb_count_from_iframe;
+
+	if (!inst || !buf) {
+		d_vpr_e("%s: invalid params\n", __func__);
+		return false;
+	}
+
+	gop_size = inst->capabilities[GOP_SIZE].value;
+
+	etb_count_from_iframe = inst->debug_count.etb - inst->last_iframe_idx;
+
+	if (etb_count_from_iframe == 0) {
+		i_vpr_h(inst, "%s: the first I frame or force IDR frame requested (frame %llu)\n",
+			__func__, inst->debug_count.etb);
+		return true;
+	}
+
+	if (etb_count_from_iframe > gop_size) {
+		i_vpr_h(inst, "%s: GOP boundary reached(idx %llu, from_I_cnt %u, gop_size %u)\n",
+			__func__, inst->debug_count.etb, etb_count_from_iframe, gop_size);
+		return true;
+	}
+
+	return false;
+}
+
 int msm_vidc_queue_deferred_buffers(struct msm_vidc_inst *inst, enum msm_vidc_buffer_type buf_type)
 {
 	struct msm_vidc_core *core = NULL;
@@ -3305,6 +3334,15 @@ int msm_vidc_queue_deferred_buffers(struct msm_vidc_inst *inst, enum msm_vidc_bu
 int msm_vidc_buf_queue(struct msm_vidc_inst *inst, struct msm_vidc_buffer *buf)
 {
 	int rc = 0;
+
+	if (inst->capabilities[BOOST_IFRAME].value) {
+		if (is_input_buffer(buf->type) && msm_vidc_is_enc_iframe(inst, buf)) {
+			inst->last_iframe_idx = inst->debug_count.etb;
+			inst->pending_iframe_count++;
+			i_vpr_h(inst, "%s: last_iframe_idx: %d pending_iframe_count: %d\n",
+				__func__, inst->last_iframe_idx, inst->pending_iframe_count);
+		}
+	}
 
 	msm_vidc_scale_power(inst, is_input_buffer(buf->type));
 
@@ -3977,7 +4015,7 @@ int msm_vidc_remove_session(struct msm_vidc_inst *inst)
 
 	core_lock(core, __func__);
 	list_for_each_entry_safe(i, temp, &core->instances, list) {
-		if (i->session_id == inst->session_id) {
+		if (i == inst) {
 			list_move_tail(&i->list, &core->dangling_instances);
 			i_vpr_h(inst, "%s: removed session %#x\n",
 				__func__, i->session_id);
@@ -4011,7 +4049,7 @@ int msm_vidc_remove_dangling_session(struct msm_vidc_inst *inst)
 
 	core_lock(core, __func__);
 	list_for_each_entry_safe(i, temp, &core->dangling_instances, list) {
-		if (i->session_id == inst->session_id) {
+		if (i == inst) {
 			list_del_init(&i->list);
 			i_vpr_h(inst, "%s: removed dangling session %#x\n",
 				__func__, i->session_id);
@@ -4687,12 +4725,6 @@ int msm_vidc_core_init(struct msm_vidc_core *core)
 	msm_vidc_change_core_sub_state(core, CORE_SUBSTATE_PM_SUSPEND, 0, __func__);
 	msm_vidc_change_core_sub_state(core, CORE_SUBSTATE_PAGE_FAULT, 0, __func__);
 
-	/* Allot session ID as 0x7FFF0000 in core-Init and increment sequentially
-	 * by 1 for every session and when it eventually crosses INT_MAX value
-	 * which is 0xFFFFFFFF, we reset again to 0x7FFF0000 during session open,
-	 * which is most unlikely.
-	 */
-	core->session_id = 0x7FFF0000;
 	rc = venus_hfi_core_init(core);
 	if (rc) {
 		msm_vidc_change_core_state(core, MSM_VIDC_CORE_ERROR, __func__);
@@ -6070,9 +6102,11 @@ u32 msm_vidc_get_max_bitrate(struct msm_vidc_inst *inst)
 		max_bitrate = min(max_bitrate,
 			(u32)inst->capabilities[LOWLATENCY_MAX_BITRATE].max);
 
-	if (inst->capabilities[ALL_INTRA].value)
+	if (inst->capabilities[ALL_INTRA].value) {
 		max_bitrate = min(max_bitrate,
 			(u32)inst->capabilities[ALLINTRA_MAX_BITRATE].max);
+		goto exit;
+	}
 
 	if (inst->codec == MSM_VIDC_HEVC) {
 		max_bitrate = min(max_bitrate,
@@ -6089,6 +6123,8 @@ u32 msm_vidc_get_max_bitrate(struct msm_vidc_inst *inst)
 		max_bitrate = min_t(u32, max_bitrate,
 			inst->capabilities[BIT_RATE].max);
 	}
+
+exit:
 	if (max_bitrate == 0x7fffffff || !max_bitrate)
 		max_bitrate = min(max_bitrate, (u32)inst->capabilities[BIT_RATE].max);
 

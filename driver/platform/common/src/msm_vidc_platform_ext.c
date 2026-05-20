@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (c) 2022-2024 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
 #include <media/videobuf2-core.h>
@@ -347,6 +347,77 @@ int msm_vidc_adjust_fence_info(void *instance, struct v4l2_ctrl *ctrl)
 			(int)(vidc_finfo.num_tx_fds * sizeof(vidc_finfo.handle[0])),
 			&vidc_finfo.handle[0]);
 	v4l2_fence_info_from_driver(v4l2_finfo, &vidc_finfo);
+
+	return 0;
+}
+
+int msm_vidc_adjust_boost_iframe(void *instance, struct v4l2_ctrl *ctrl)
+{
+	s32 adjusted_value;
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+	s64 low_latency = -1, rc_type = -1;
+
+	adjusted_value = ctrl ? ctrl->val : inst->capabilities[BOOST_IFRAME].value;
+
+	low_latency = inst->capabilities[LOWLATENCY_MODE].value;
+	if (!low_latency) {
+		adjusted_value = 0;
+		goto exit;
+	}
+
+	rc_type = inst->capabilities[BITRATE_MODE].value;
+	if (rc_type != HFI_RC_CBR_CFR && rc_type != HFI_RC_VBR_CFR) {
+		adjusted_value = 0;
+		goto exit;
+	}
+
+exit:
+	msm_vidc_update_cap_value(inst, BOOST_IFRAME, adjusted_value, __func__);
+
+	return 0;
+}
+
+int msm_vidc_adjust_vidc_log_level(void *instance, struct v4l2_ctrl *ctrl)
+{
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+
+	u32 vidc_log_lvl = ctrl ? ctrl->val :
+				 inst->capabilities[VIDC_LOG_LEVEL].value;
+
+	msm_vidc_update_cap_value(inst, VIDC_LOG_LEVEL, vidc_log_lvl, __func__);
+
+	return 0;
+}
+
+int msm_vidc_adjust_fw_log_level(void *instance, struct v4l2_ctrl *ctrl)
+{
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+
+	u32 fw_log_lvl = ctrl ? ctrl->val : inst->capabilities[FW_LOG_LEVEL].value;
+
+	msm_vidc_update_cap_value(inst, FW_LOG_LEVEL, fw_log_lvl, __func__);
+
+	return 0;
+}
+
+int msm_vidc_set_vidc_log_level(void *instance,
+				   enum msm_vidc_inst_capability_type cap_id)
+{
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+
+	if (inst->capabilities[cap_id].flags & CAP_FLAG_CLIENT_SET)
+		msm_vidc_debug = inst->capabilities[cap_id].value;
+
+	return 0;
+}
+
+int msm_vidc_set_fw_log_level(void *instance,
+				   enum msm_vidc_inst_capability_type cap_id)
+{
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+
+	if (inst->capabilities[cap_id].flags & CAP_FLAG_CLIENT_SET)
+		msm_fw_debug = inst->capabilities[cap_id].value;
 
 	return 0;
 }

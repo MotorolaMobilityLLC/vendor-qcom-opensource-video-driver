@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * Copyright (c) 2022-2024 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
 #ifndef _MSM_VIDC_PLATFORM_EXT_H_
@@ -42,5 +42,11 @@ int msm_vidc_set_signal_color_info(void *instance,
 int msm_vidc_adjust_csc(void *instance, struct v4l2_ctrl *ctrl);
 int msm_vidc_adjust_csc_custom_matrix(void *instance, struct v4l2_ctrl *ctrl);
 int msm_vidc_adjust_fence_info(void *instance, struct v4l2_ctrl *ctrl);
-
+int msm_vidc_adjust_boost_iframe(void *instance, struct v4l2_ctrl *ctrl);
+int msm_vidc_adjust_vidc_log_level(void *instance, struct v4l2_ctrl *ctrl);
+int msm_vidc_adjust_fw_log_level(void *instance, struct v4l2_ctrl *ctrl);
+int msm_vidc_set_vidc_log_level(void *instance,
+			   enum msm_vidc_inst_capability_type cap_id);
+int msm_vidc_set_fw_log_level(void *instance,
+			   enum msm_vidc_inst_capability_type cap_id);
 #endif

@@ -92,6 +92,12 @@ enum msm_vidc_cac_mode {
 	MSM_VIDC_CAC_MODE_LOW    = 0x2,
 };
 
+enum msm_vidc_hdr_format {
+	MSM_VIDC_HDR_FMT_NONE       = 0x0,
+	MSM_VIDC_HDR_FMT_HDR10_PLUS = 0x1,
+	MSM_VIDC_HDR_FMT_VIVID      = 0x2,
+};
+
 #define MSM_VIDC_METADATA_SIZE             (4 * 4096) /* 16 KB */
 #define ENCODE_INPUT_METADATA_SIZE         (512 * 4096) /* 2 MB */
 #define DECODE_INPUT_METADATA_SIZE         MSM_VIDC_METADATA_SIZE
@@ -329,6 +335,7 @@ enum msm_vidc_cac_mode {
 	CAP(OUTPUT_RX_FENCE_ENABLE)               \
 	CAP(OUTPUT_RX_FENCE_TYPE)                 \
 	CAP(OUTPUT_TX_FENCE_TYPE)                 \
+	CAP(HDR_FORMAT)                           \
 	CAP(PROFILE)                              \
 	CAP(ENH_LAYER_COUNT)                      \
 	CAP(BIT_RATE)                             \
@@ -467,6 +474,9 @@ enum msm_vidc_cac_mode {
 	CAP(CORE_ID_MASK)                         \
 	CAP(LOG_VIDEO_ENCODE)                     \
 	CAP(PARTITION_ID)                         \
+	CAP(BOOST_IFRAME)                         \
+	CAP(VIDC_LOG_LEVEL)                      \
+	CAP(FW_LOG_LEVEL)                          \
 	CAP(INST_CAP_MAX)                         \
 }
 

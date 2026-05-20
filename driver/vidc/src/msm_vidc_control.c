@@ -257,6 +257,13 @@ static const char *const mpeg_video_output_scid[] = {
 	NULL,
 };
 
+static const char *const hdr_format_type[] = {
+	"hdr_fmt_none",
+	"hdr_fmt_hdr10_plus",
+	"hdr_fmt_vivid",
+	NULL,
+};
+
 static const char * const *msm_vidc_get_qmenu_type(
 		struct msm_vidc_inst *inst, u32 cap_id)
 {
@@ -306,6 +313,8 @@ static const char * const *msm_vidc_get_qmenu_type(
 		return mpeg_video_vidc_fence_type;
 	case OUTPUT_SCID:
 		return mpeg_video_output_scid;
+	case HDR_FORMAT:
+	    return hdr_format_type;
 	default:
 		i_vpr_e(inst, "%s: No available qmenu for cap id %d\n",
 			__func__, cap_id);

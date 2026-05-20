@@ -532,4 +532,21 @@ enum v4l2_mpeg_vidc_cac_mode {
 	VIDC_CAC_MODE_LOW     = 0x2,
 };
 
+/* Control ID to set/get hdr format */
+#define V4L2_CID_MPEG_VIDC_HDR_FORMAT                (VIDC_BASE + 0x71)
+enum v4l2_mpeg_vidc_hdr_format {
+	VIDC_HDR_FORMAT_NONE        = 0x0,
+	VIDC_HDR_FORMAT_HDR10_PLUS  = 0x1,
+	VIDC_HDR_FORMAT_VIVID       = 0x2,
+};
+
+/* Control to enable/disable boost I frame */
+#define V4L2_CID_MPEG_VIDC_BOOST_I_FRAME                      (VIDC_BASE + 0x72)
+
+/* Control ID to set / get driver log level */
+#define V4L2_CID_MPEG_VIDC_LOG_LEVEL                          (VIDC_BASE + 0x73)
+
+/* Control ID to set / get firmware log level */
+#define V4L2_CID_MPEG_VIDC_FIRMWARE_LOG_LEVEL                 (VIDC_BASE + 0x74)
+
 #endif

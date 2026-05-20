@@ -1006,6 +1006,28 @@ error:
 	return rc;
 }
 
+static int msm_vidc_handle_pending_iframes(struct msm_vidc_inst *inst)
+{
+	u32 gop_size;
+
+	if (inst->pending_iframe_count > 0)
+		inst->pending_iframe_count--;
+
+	gop_size = inst->capabilities[GOP_SIZE].value;
+	if (inst->debug_count.fbd > inst->last_iframe_idx ||
+	    (inst->debug_count.fbd < inst->last_iframe_idx &&
+	     inst->debug_count.fbd >= inst->last_iframe_idx - gop_size)) {
+		inst->last_iframe_idx = inst->debug_count.fbd;
+		inst->pending_iframe_count = 0;
+		i_vpr_h(inst, "%s: fw reset last_iframe_idx to %d\n",
+				__func__, inst->last_iframe_idx);
+	}
+
+	i_vpr_h(inst, "%s: done: last_iframe_idx[%lld] pending_iframe_count[%d]\n",
+			__func__, inst->debug_count.fbd, inst->pending_iframe_count);
+	return 0;
+}
+
 static int msm_vidc_handle_output_fence(struct msm_vidc_inst *inst,
 	struct msm_vidc_buffer *buf)
 {
@@ -1209,6 +1231,9 @@ static int handle_output_buffer(struct msm_vidc_inst *inst,
 
 	buf->flags = 0;
 	buf->flags = get_driver_buffer_flags(inst, buffer->flags);
+	if (inst->capabilities[BOOST_IFRAME].value &&
+	    (buf->flags & MSM_VIDC_BUF_FLAG_KEYFRAME))
+		msm_vidc_handle_pending_iframes(inst);
 
 	msm_vidc_handle_output_fence(inst, buf);
 

@@ -152,6 +152,8 @@ struct msm_vidc_inst {
 	u32                                adjust_priority;
 	bool                               iframe;
 	u32                                fw_min_count;
+	u32                                last_iframe_idx;
+	s32                                pending_iframe_count;
 };
 
 #endif // _MSM_VIDC_INST_H_

@@ -33,8 +33,8 @@
 #define MAX_BASE_LAYER_PRIORITY_ID 63
 #define MAX_OP_POINT            31
 #define MAX_BITRATE             400000000
-#define MAX_BITRATE_HEVC        180000000
-#define MAX_BITRATE_H264        220000000
+#define MAX_BITRATE_HEVC        300000000
+#define MAX_BITRATE_H264        240000000
 #define APV_MAX_BITRATE         2000000000 /* 2 Gpbs */
 #define DEFAULT_BITRATE         20000000
 #define APV_DEFAULT_BITRATE     1000000000
@@ -710,6 +710,18 @@ static struct msm_platform_inst_capability instance_cap_data_canoe[] = {
 		INVALID_CLIENT_ID, INT_MAX, 1, INVALID_CLIENT_ID,
 		V4L2_CID_MPEG_VIDC_CLIENT_ID},
 
+	{VIDC_LOG_LEVEL, ENC | DEC, CODECS_ALL,
+		0, INT_MAX, 1, DRV_LOG,
+		V4L2_CID_MPEG_VIDC_LOG_LEVEL,
+		0,
+		CAP_FLAG_DYNAMIC_ALLOWED},
+
+	{FW_LOG_LEVEL, ENC | DEC, CODECS_ALL,
+		0, INT_MAX, 1, FW_LOG,
+		V4L2_CID_MPEG_VIDC_FIRMWARE_LOG_LEVEL,
+		0,
+		CAP_FLAG_DYNAMIC_ALLOWED},
+
 	{SECURE_MODE, ENC | DEC, H264 | HEVC | VP9 | AV1 | APV,
 		0, 0, 1, 0,
 		V4L2_CID_MPEG_VIDC_SECURE,
@@ -998,11 +1010,14 @@ static struct msm_platform_inst_capability instance_cap_data_canoe[] = {
 		HFI_PROP_RATE_CONTROL,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 
-	{CABAC_MAX_BITRATE, ENC, H264 | HEVC, 0,
-		160000000, 1, 160000000},
+	{CABAC_MAX_BITRATE, ENC, HEVC, 0,
+		300000000, 1, 300000000},
+
+	{CABAC_MAX_BITRATE, ENC, H264, 0,
+		240000000, 1, 240000000},
 
 	{CAVLC_MAX_BITRATE, ENC, H264, 0,
-		220000000, 1, 220000000},
+		240000000, 1, 240000000},
 
 	{ALLINTRA_MAX_BITRATE, ENC, H264, 0,
 		245000000, 1, 245000000},
@@ -1014,7 +1029,7 @@ static struct msm_platform_inst_capability instance_cap_data_canoe[] = {
 		70000000, 1, 70000000},
 
 	{LOWLATENCY_MAX_BITRATE, ENC, HEVC, 0,
-		80000000, 1, 80000000},
+		70000000, 1, 70000000},
 
 	{NUM_COMV, DEC, CODECS_ALL,
 		0, INT_MAX, 1, 0},
@@ -3114,6 +3129,16 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_cano
 		NULL,
 		msm_vidc_set_u32},
 
+	{VIDC_LOG_LEVEL, ENC | DEC, CODECS_ALL,
+		{0},
+		msm_vidc_adjust_vidc_log_level,
+		msm_vidc_set_vidc_log_level},
+
+	{FW_LOG_LEVEL, ENC | DEC, CODECS_ALL,
+		{0},
+		msm_vidc_adjust_fw_log_level,
+		msm_vidc_set_fw_log_level},
+
 	{FENCE_INFO, DEC | ENC, CODECS_ALL,
 		{0},
 		msm_vidc_adjust_fence_info,
@@ -4360,6 +4385,7 @@ int msm_vidc_get_platform_data_canoe(struct msm_vidc_core *core)
 		core->platform->data.dec_output_prop_apv = NULL;
 		core->platform->data.dec_output_prop_size_apv = 0;
 		core->platform->data.supports_mmrm = 0;
+		core->platform->data.vpu_ver = VPU_VERSION_IRIS4_1P;
 	}
 
 	if (of_device_is_compatible(dev->of_node, "qcom,canoe-vidc-v2")) {

@@ -329,6 +329,18 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		INVALID_CLIENT_ID, INT_MAX, 1, INVALID_CLIENT_ID,
 		V4L2_CID_MPEG_VIDC_CLIENT_ID},
 
+	{VIDC_LOG_LEVEL, ENC | DEC, CODECS_ALL,
+		0, INT_MAX, 1, DRV_LOG,
+		V4L2_CID_MPEG_VIDC_LOG_LEVEL,
+		0,
+		CAP_FLAG_DYNAMIC_ALLOWED},
+
+	{FW_LOG_LEVEL, ENC | DEC, CODECS_ALL,
+		0, INT_MAX, 1, FW_LOG,
+		V4L2_CID_MPEG_VIDC_FIRMWARE_LOG_LEVEL,
+		0,
+		CAP_FLAG_DYNAMIC_ALLOWED},
+
 	{PARTITION_ID, ENC | DEC, CODECS_ALL,
 		0, 7, 1, 0,
 		0,
@@ -1827,6 +1839,10 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		0,
 		CAP_FLAG_OUTPUT_PORT},
 
+	{BOOST_IFRAME, ENC, H264 | HEVC,
+		0, 1, 1, 0,
+		V4L2_CID_MPEG_VIDC_BOOST_I_FRAME},
+
 	{META_LTR_MARK_USE, ENC, H264 | HEVC,
 		MSM_VIDC_META_DISABLE,
 		MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_OUTPUT,
@@ -2187,6 +2203,17 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		V4L2_CID_MPEG_VIDC_LOG_VIDEO_ENCODE,
 		HFI_PROP_LOG_VIDEO_ENCODE,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
+
+	{HDR_FORMAT, ENC, HEVC | APV,
+		MSM_VIDC_HDR_FMT_NONE,
+		MSM_VIDC_HDR_FMT_VIVID,
+		BIT(MSM_VIDC_HDR_FMT_NONE) |
+		BIT(MSM_VIDC_HDR_FMT_HDR10_PLUS) |
+		BIT(MSM_VIDC_HDR_FMT_VIVID),
+		MSM_VIDC_HDR_FMT_NONE,
+		V4L2_CID_MPEG_VIDC_HDR_FORMAT,
+		HFI_PROP_HDR_FORMAT,
+		CAP_FLAG_INPUT_PORT | CAP_FLAG_MENU},
 };
 
 
@@ -2259,6 +2286,16 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		{0},
 		msm_vidc_adjust_fence_info,
 		NULL},
+
+	{VIDC_LOG_LEVEL, ENC | DEC, CODECS_ALL,
+		{0},
+		msm_vidc_adjust_vidc_log_level,
+		msm_vidc_set_vidc_log_level},
+
+	{FW_LOG_LEVEL, ENC | DEC, CODECS_ALL,
+		{0},
+		msm_vidc_adjust_fw_log_level,
+		msm_vidc_set_fw_log_level},
 
 	{META_OUTPUT_TX_FENCE, DEC, H264 | HEVC | VVC | AV1,
 		{OUTPUT_TX_FENCE_TYPE, SLICE_DECODE, EARLY_NOTIFY_ENABLE},
@@ -2391,7 +2428,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 			META_ROI_INFO, MIN_QUALITY, BITRATE_BOOST, VBV_DELAY,
 			PEAK_BITRATE, SLICE_MODE, CONTENT_ADAPTIVE_CODING,
 			BLUR_TYPES, LOWLATENCY_MODE, META_TRANSCODING_STAT_INFO,
-			LOOKAHEAD_ENCODE_ENABLE},
+			LOOKAHEAD_ENCODE_ENABLE, BOOST_IFRAME},
 		msm_vidc_adjust_bitrate_mode,
 		msm_vidc_set_u32_enum},
 
@@ -2402,7 +2439,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 			PEAK_BITRATE, SLICE_MODE, CONTENT_ADAPTIVE_CODING,
 			BLUR_TYPES, LOWLATENCY_MODE, META_EVA_STATS,
 			META_TRANSCODING_STAT_INFO, OPEN_GOP, LOOKAHEAD_ENCODE_ENABLE,
-			LOG_VIDEO_ENCODE},
+			LOG_VIDEO_ENCODE, BOOST_IFRAME},
 		msm_vidc_adjust_bitrate_mode,
 		msm_vidc_set_u32_enum},
 
@@ -2473,7 +2510,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		msm_vidc_set_csc_custom_matrix},
 
 	{LOWLATENCY_MODE, ENC, H264 | HEVC,
-		{STAGE, BIT_RATE},
+		{STAGE, BIT_RATE, BOOST_IFRAME},
 		msm_vidc_adjust_enc_lowlatency_mode,
 		NULL},
 
@@ -2892,6 +2929,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		msm_vidc_adjust_all_intra,
 		NULL},
 
+	{BOOST_IFRAME, ENC, H264 | HEVC,
+		{0},
+		msm_vidc_adjust_boost_iframe,
+		NULL},
+
 	{META_EVA_STATS, ENC, HEVC | APV,
 		{0},
 		msm_vidc_adjust_eva_stats,
@@ -2931,6 +2973,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		{LOOKAHEAD_ENCODE_SIZE},
 		msm_vidc_adjust_lookahead_encode_enable,
 		NULL},
+
+	{HDR_FORMAT, ENC, HEVC | APV,
+		{0},
+		NULL,
+		msm_vidc_set_hdr_format},
 
 	{LOOKAHEAD_ENCODE_SIZE, ENC, H264 | HEVC,
 		{0},

@@ -802,6 +802,13 @@ enum hfi_cac_encode_mode {
 };
 #define HFI_PROP_CONTENT_ADAPTIVE_CODING_MODE                   0x030001C9
 
+enum hfi_hdr_format {
+	HFI_HDR_FMT_NONE            = 0x0,
+	HFI_HDR_FMT_HDR10_PLUS      = 0x1,
+	HFI_HDR_FMT_VIVID           = 0x2,
+};
+#define HFI_PROP_HDR_FORMAT                                     0x030001CD
+
 #define HFI_PROP_END                                            0x03FFFFFF
 
 #define HFI_SESSION_ERROR_BEGIN                                 0x04000000

@@ -1077,6 +1077,7 @@ int msm_vidc_v4l2_to_hfi_enum(struct msm_vidc_inst *inst,
 	case LOG_VIDEO_ENCODE:
 	case PARTITION_ID:
 	case CONTENT_ADAPTIVE_CODING_MODE:
+	case HDR_FORMAT:
 		*value = inst->capabilities[cap_id].value;
 		return 0;
 	case LAYER_TYPE:
@@ -4432,6 +4433,8 @@ int msm_vidc_set_req_sync_frame(void *instance,
 	rc = msm_vidc_packetize_control(inst, cap_id, HFI_PAYLOAD_U32_ENUM,
 					&hfi_value, sizeof(u32), __func__);
 
+	inst->last_iframe_idx = inst->debug_count.etb;
+
 	return rc;
 }
 
@@ -5222,4 +5225,18 @@ int msm_vidc_set_ring_buffer_count(void *instance,
 	return rc;
 }
 
+int msm_vidc_set_hdr_format(void *instance,
+	enum msm_vidc_inst_capability_type cap_id)
+{
+	int rc = 0;
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+	u32 hfi_value;
+
+	rc = msm_vidc_v4l2_to_hfi_enum(inst, cap_id, &hfi_value);
+	if (rc)
+		return -EINVAL;
+
+	return msm_vidc_packetize_control(inst, cap_id, HFI_PAYLOAD_U32_ENUM,
+					&hfi_value, sizeof(u32), __func__);
+}
 /********************* End of Control Set functions **************************/
