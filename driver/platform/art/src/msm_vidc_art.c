@@ -76,11 +76,13 @@ static const struct msm_platform_core_capability core_data_art[] = {
 	{MAX_NUM_4K_SESSIONS, 8},
 	{MAX_NUM_8K_SESSIONS, 2},
 	{MAX_SECURE_SESSION_COUNT, 3},
-	{MAX_RT_MBPF, 276480},	/* ((8192x4320)/256) * 2)*/
+	{MAX_RT_MBPF, 259200},	/* ((7680x4320)/256) * 2)*/
 	{MAX_MBPF, 278528}, /* ((8192x4352)/256) * 2 */
-	{MAX_MBPS, 8355840},
+	{MAX_MBPS, 7833600},
 	/* max_load
-	 * 8192x4320@60fps or 4096x2176@240
+	 * 7680x4320@60fps or 3840x2176@240fps
+	 * which is greater than 4096x2176@120fps,
+	 * 8192x4320@48fps
 	 */
 	{MAX_IMAGE_MBPF, 4194304},  /* (32768x32768)/256 */
 	{MAX_MBPF_HQ, 8160}, /* ((1920x1088)/256) */
