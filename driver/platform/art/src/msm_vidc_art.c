@@ -3115,48 +3115,6 @@ static const int art_corner_idx_tbl[CLK_LEVEL_MAX] = {
 	[CLK_LEVEL_TURBO_L3] = 0,
 };
 
-/* name, clock id, scaling */
-static const struct clk_table art_clk_table_v2[] = {
-	{ "gcc_video_axi0c_clk",             GCC_VIDEO_AXI0C_CLK,             0},
-	{ "gcc_video_axi0_clk",              GCC_VIDEO_AXI0_CLK,              0},
-	{ "video_cc_mvs0c_freerun_clk",      VIDEO_CC_MVS0C_FREERUN_CLK,      0},
-	{ "video_cc_mvs0c_ctl_freerun_clk",  VIDEO_CC_MVS0C_CTL_FREERUN_CLK,  0},
-	{ "video_cc_mvs0_clk",               VIDEO_CC_MVS0_CLK,               0},
-	{ "video_cc_mvs0a_clk",              VIDEO_CC_MVS0A_CLK,              0},
-	{ "video_cc_mvs0b_clk",              VIDEO_CC_MVS0B_CLK,              0},
-	{ "video_cc_mvs0c_clk",              VIDEO_CC_MVS0C_CLK,              0},
-	{ "video_cc_mvs0_vpp0_clk",          VIDEO_CC_MVS0_VPP0_CLK,          0},
-	{ "video_cc_mvs0_vpp1_clk",          VIDEO_CC_MVS0_VPP1_CLK,          0},
-	{ "video_cc_mvs0c_debug_clk",        VIDEO_CC_MVS0C_DEBUG_CLK,        0},
-	{ "video_cc_cx_axi0_clk",            VIDEO_CC_CX_AXI0_CLK,            0},
-	{ "video_cc_mvs0_vpp0_vpp1_gating_clk",  VIDEO_CC_MVS0_VPP0_VPP1_GATING_CLK,     0},
-	{ "video_cc_mvs0_clk_src",      VIDEO_CC_MVS0_CLK_SRC,      1,
-	 (u64[]) {1000000000, 800000000, 630000000, 560000000, 444000000,
-		  420000000, 338000000, 285000000, 150000000}, 9},
-	{ "video_cc_mvs0a_clk_src",     VIDEO_CC_MVS0A_CLK_SRC,     1,
-	 (u64[]) {710000000, 710000000, 630000000, 533000000, 444000000,
-		  420000000, 338000000, 240000000, 150000000}, 9},
-	{ "video_cc_mvs0b_clk_src",     VIDEO_CC_MVS0B_CLK_SRC,     1,
-	 (u64[]) {850000000, 710000000, 630000000, 533000000, 444000000,
-		  420000000, 338000000, 240000000, 150000000}, 9},
-	{ "video_cc_mvs0c_clk_src",     VIDEO_CC_MVS0C_CLK_SRC,     1,
-	 (u64[]) {1260000000, 1260000000, 1104000000, 800000000, 666000000,
-		  630000000,  507000000,  360000000, 225000000}, 9},
-};
-
-static const int art_corner_idx_tbl_v2[CLK_LEVEL_MAX] = {
-	[CLK_LEVEL_LOW_SVS_D2] = 8,
-	[CLK_LEVEL_LOW_SVS_D1] = 7,
-	[CLK_LEVEL_LOW_SVS_D0] = 7,
-	[CLK_LEVEL_LOW_SVS] = 6,
-	[CLK_LEVEL_SVS] = 5,
-	[CLK_LEVEL_SVS_L1] = 4,
-	[CLK_LEVEL_NOM] = 3,
-	[CLK_LEVEL_TURBO] = 2,
-	[CLK_LEVEL_TURBO_L1] = 1,
-	[CLK_LEVEL_TURBO_L3] = 0,
-};
-
 /* name, exclusive_release */
 static const struct clk_rst_table art_clk_reset_table[] = {
 	{ "video_axi0c_reset",                   0  },
@@ -3464,7 +3422,6 @@ static int msm_vidc_art_check_ddr_type(void)
 
 int msm_vidc_get_platform_data_art(struct msm_vidc_core *core)
 {
-	struct device *dev = &core->pdev->dev;
 	int rc = 0;
 
 	d_vpr_h("%s: initialize art data\n", __func__);
@@ -3475,14 +3432,6 @@ int msm_vidc_get_platform_data_art(struct msm_vidc_core *core)
 	if (rc) {
 		d_vpr_e("%s: Failed to read efuse\n", __func__);
 		return rc;
-	}
-
-	if (of_device_is_compatible(dev->of_node, "qcom,art-vidc-v2")) {
-		d_vpr_h("%s: update clock table for art v2\n", __func__);
-		core->platform->data.clk_tbl = art_clk_table_v2;
-		core->platform->data.clk_tbl_size = ARRAY_SIZE(art_clk_table_v2);
-		core->platform->data.clk_corner_idx_tbl = art_corner_idx_tbl_v2;
-		core->hw_version = MSM_VIDC_HW_VERSION_V2;
 	}
 
 	return rc;

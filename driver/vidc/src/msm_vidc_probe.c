@@ -65,7 +65,6 @@ static inline bool is_video_device(struct device *dev)
 		of_device_is_compatible(dev->of_node, "qcom,niobe-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,alor-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,art-vidc") ||
-		of_device_is_compatible(dev->of_node, "qcom,art-vidc-v2") ||
 		of_device_is_compatible(dev->of_node, "qcom,x1e80100-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,x1e80100-iris") ||
 		of_device_is_compatible(dev->of_node, "qcom,sa8775p-iris") ||
@@ -166,7 +165,6 @@ static const struct of_device_id msm_vidc_dt_match[] = {
 	{.compatible = "qcom,canoe-vidc-v2"},
 	{.compatible = "qcom,canoe-vidc-v3"},
 	{.compatible = "qcom,art-vidc"},
-	{.compatible = "qcom,art-vidc-v2"},
 	{.compatible = "qcom,seraph-vidc"},
 	{.compatible = "qcom,seraph-vidc-v2"},
 	{.compatible = "qcom,pikachu-vidc"},
