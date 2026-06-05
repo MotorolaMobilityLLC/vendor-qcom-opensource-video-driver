@@ -350,12 +350,6 @@ static const struct msm_vidc_compat_handle compat_handle[] = {
 		.init_vpu                  = msm_vidc_init_iris5,
 	},
 	{
-		.compat                     = "qcom,art-vidc-v2",
-		.get_platform_data          = msm_vidc_get_platform_data_art,
-		.init_platform              = msm_vidc_init_platform_art,
-		.init_vpu                  = msm_vidc_init_iris5,
-	},
-	{
 		.compat                     = "qcom,artlh-vidc",
 		.get_platform_data          = msm_vidc_get_platform_data_artlh,
 		.init_platform              = msm_vidc_init_platform_artlh,
