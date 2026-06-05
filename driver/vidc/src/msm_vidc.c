@@ -857,6 +857,7 @@ void *msm_vidc_open(struct msm_vidc_core *core, u32 session_type, struct file *f
 	INIT_LIST_HEAD(&inst->buffers.persist.list);
 	INIT_LIST_HEAD(&inst->buffers.vpss.list);
 	INIT_LIST_HEAD(&inst->buffers.partial_data.list);
+	INIT_LIST_HEAD(&inst->buffers.persist_comv.list);
 	INIT_LIST_HEAD(&inst->mem_info.bin.list);
 	INIT_LIST_HEAD(&inst->mem_info.arp.list);
 	INIT_LIST_HEAD(&inst->mem_info.comv.list);
@@ -866,6 +867,7 @@ void *msm_vidc_open(struct msm_vidc_core *core, u32 session_type, struct file *f
 	INIT_LIST_HEAD(&inst->mem_info.persist.list);
 	INIT_LIST_HEAD(&inst->mem_info.vpss.list);
 	INIT_LIST_HEAD(&inst->mem_info.partial_data.list);
+	INIT_LIST_HEAD(&inst->mem_info.persist_comv.list);
 	INIT_LIST_HEAD(&inst->children_list);
 	INIT_LIST_HEAD(&inst->firmware_list);
 	INIT_LIST_HEAD(&inst->enc_input_crs);

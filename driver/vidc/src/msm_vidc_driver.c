@@ -1098,6 +1098,8 @@ struct msm_vidc_buffers *msm_vidc_get_buffers(
 		return &inst->buffers.dpb;
 	case MSM_VIDC_BUF_PERSIST:
 		return &inst->buffers.persist;
+	case MSM_VIDC_BUF_PERSIST_COMV:
+		return &inst->buffers.persist_comv;
 	case MSM_VIDC_BUF_VPSS:
 		return &inst->buffers.vpss;
 	case MSM_VIDC_BUF_PARTIAL_DATA:
@@ -1130,6 +1132,8 @@ struct msm_vidc_mem_list *msm_vidc_get_mem_info(
 		return &inst->mem_info.dpb;
 	case MSM_VIDC_BUF_PERSIST:
 		return &inst->mem_info.persist;
+	case MSM_VIDC_BUF_PERSIST_COMV:
+		return &inst->mem_info.persist_comv;
 	case MSM_VIDC_BUF_VPSS:
 		return &inst->mem_info.vpss;
 	case MSM_VIDC_BUF_PARTIAL_DATA:
@@ -3515,6 +3519,7 @@ int msm_vidc_create_internal_buffer(struct msm_vidc_inst *inst,
 	mem->region = call_mem_op(core, buffer_region, inst, buffer_type);
 	mem->size = buffer->buffer_size;
 	mem->secure = is_secure_region(mem->region);
+	mem->c2pa = is_c2pa_region(mem->region);
 	mem->delayed_unmap = true;
 	rc = call_mem_op(core, memory_alloc_map, core, mem);
 	if (rc) {
@@ -4104,6 +4109,22 @@ int msm_vidc_session_set_codec(struct msm_vidc_inst *inst)
 	int rc = 0;
 
 	rc = venus_hfi_session_set_codec(inst);
+	if (rc)
+		return rc;
+
+	return 0;
+}
+
+int msm_vidc_session_set_persist_comv(struct msm_vidc_inst *inst)
+{
+	int rc = 0;
+
+	if (!inst) {
+		d_vpr_e("%s: invalid params\n", __func__);
+		return -EINVAL;
+	}
+
+	rc = venus_hfi_session_set_persist_comv(inst);
 	if (rc)
 		return rc;
 
@@ -5287,6 +5308,8 @@ int msm_vidc_flush_buffers(struct msm_vidc_inst *inst,
 						}
 					}
 					buf->data_size = 0;
+					buf->attr &= ~MSM_VIDC_ATTR_DEFERRED;
+					buf->attr &= ~MSM_VIDC_ATTR_QUEUED;
 					msm_vidc_vb2_buffer_done(inst, buf);
 				}
 			}

@@ -71,6 +71,7 @@ u32 get_hfi_port_from_buffer_type(struct msm_vidc_inst *inst,
 		case MSM_VIDC_BUF_NON_COMV:
 		case MSM_VIDC_BUF_LINE:
 		case MSM_VIDC_BUF_PARTIAL_DATA:
+		case MSM_VIDC_BUF_PERSIST_COMV:
 			hfi_port = HFI_PORT_BITSTREAM;
 			break;
 		case MSM_VIDC_BUF_OUTPUT:
@@ -153,6 +154,8 @@ u32 hfi_buf_type_from_driver(enum msm_vidc_domain_type domain,
 		return HFI_BUFFER_VPSS;
 	case MSM_VIDC_BUF_PARTIAL_DATA:
 		return HFI_BUFFER_PARTIAL_DATA;
+	case MSM_VIDC_BUF_PERSIST_COMV:
+		return HFI_BUFFER_PERSIST_COMV;
 	default:
 		d_vpr_e("invalid buffer type %d\n",
 			buffer_type);
@@ -203,6 +206,8 @@ u32 hfi_buf_type_to_driver(enum msm_vidc_domain_type domain,
 		return MSM_VIDC_BUF_VPSS;
 	case HFI_BUFFER_PARTIAL_DATA:
 		return MSM_VIDC_BUF_PARTIAL_DATA;
+	case HFI_BUFFER_PERSIST_COMV:
+		return MSM_VIDC_BUF_PERSIST_COMV;
 	default:
 		d_vpr_e("invalid buffer type %d\n",
 			buffer_type);
@@ -295,10 +300,13 @@ static u32 get_hfi_region_flag(enum msm_vidc_buffer_region region)
 	case MSM_VIDC_NON_SECURE_PIXEL:
 		return HFI_BUF_HOST_FLAGS_CB_NON_SECURE_PIXEL;
 	case MSM_VIDC_SECURE_PIXEL:
+	case MSM_VIDC_C2PA_PIXEL:
 		return HFI_BUF_HOST_FLAGS_CB_SECURE_PIXEL;
 	case MSM_VIDC_SECURE_NONPIXEL:
+	case MSM_VIDC_C2PA_NONPIXEL:
 		return HFI_BUF_HOST_FLAGS_CB_SECURE_NON_PIXEL;
 	case MSM_VIDC_SECURE_BITSTREAM:
+	case MSM_VIDC_C2PA_BITSTREAM:
 		return HFI_BUF_HOST_FLAGS_CB_SECURE_BITSTREAM;
 	case MSM_VIDC_REGION_MAX:
 	case MSM_VIDC_REGION_NONE:

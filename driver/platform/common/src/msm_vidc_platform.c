@@ -84,6 +84,10 @@
 #include "msm_vidc_iris3.h"
 #include "msm_vidc_iris2.h"
 #endif
+#if defined(CONFIG_MSM_VIDC_BOURTZI)
+#include "msm_vidc_bourtzi.h"
+#include "msm_vidc_ar50lt.h"
+#endif
 #if defined(CONFIG_MSM_VIDC_SHIKRA)
 #include "msm_vidc_shikra.h"
 #include "msm_vidc_ar50lt.h"
@@ -350,6 +354,12 @@ static const struct msm_vidc_compat_handle compat_handle[] = {
 		.init_vpu                  = msm_vidc_init_iris5,
 	},
 	{
+		.compat                     = "qcom,art-vidc-v2",
+		.get_platform_data          = msm_vidc_get_platform_data_art,
+		.init_platform              = msm_vidc_init_platform_art,
+		.init_vpu                  = msm_vidc_init_iris5,
+	},
+	{
 		.compat                     = "qcom,artlh-vidc",
 		.get_platform_data          = msm_vidc_get_platform_data_artlh,
 		.init_platform              = msm_vidc_init_platform_artlh,
@@ -389,6 +399,14 @@ static const struct msm_vidc_compat_handle compat_handle[] = {
 		.compat                     = "qcom,msm-vidc-ravelin",
 		.get_platform_data          = msm_vidc_get_platform_data_ravelin,
 		.init_platform              = msm_vidc_init_platform_ravelin,
+		.init_vpu                   = msm_vidc_init_ar50lt,
+	},
+#endif
+#if defined(CONFIG_MSM_VIDC_BOURTZI)
+	{
+		.compat                     = "qcom,msm-vidc-bourtzi",
+		.get_platform_data          = msm_vidc_get_platform_data_bourtzi,
+		.init_platform              = msm_vidc_init_platform_bourtzi,
 		.init_vpu                   = msm_vidc_init_ar50lt,
 	},
 #endif
@@ -1215,6 +1233,23 @@ int msm_vidc_packetize_control(struct msm_vidc_inst *inst,
 /*************** End of control framework utility functions ******************/
 
 /*********************** Control Adjust functions ****************************/
+
+int msm_vidc_adjust_secure_mode(void *instance, struct v4l2_ctrl *ctrl)
+{
+	s32 adjusted_value;
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+
+	adjusted_value = ctrl ? ctrl->val :
+	       inst->capabilities[SECURE_MODE].value;
+
+	/* enable secure mode for c2pa sessions */
+	if (inst->capabilities[C2PA_MODE].value)
+		adjusted_value = 1;
+
+	msm_vidc_update_cap_value(inst, SECURE_MODE, adjusted_value, __func__);
+
+	return 0;
+}
 
 int msm_vidc_adjust_entropy_mode(void *instance, struct v4l2_ctrl *ctrl)
 {
@@ -2615,6 +2650,8 @@ int msm_vidc_adjust_bitrate(void *instance, struct v4l2_ctrl *ctrl)
 		 * any of layer bitrate controls.
 		 */
 		adjusted_value = ctrl ? ctrl->val : inst->capabilities[BIT_RATE].value;
+		max_bitrate = msm_vidc_get_max_bitrate(inst);
+		adjusted_value = min_t(s64, adjusted_value, (s64)max_bitrate);
 		msm_vidc_update_cap_value(inst, BIT_RATE, adjusted_value, __func__);
 
 		return 0;

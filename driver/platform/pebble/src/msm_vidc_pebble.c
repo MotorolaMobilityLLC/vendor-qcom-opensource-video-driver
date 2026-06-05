@@ -5,7 +5,6 @@
 
 #include <dt-bindings/clock/qcom,pebble-gcc.h>
 #include <dt-bindings/clock/qcom,pebble-videocc.h>
-
 #include <linux/soc/qcom/llcc-qcom.h>
 #include <soc/qcom/of_common.h>
 
@@ -2275,8 +2274,8 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 	{ENC_RING_BUFFER_COUNT, ENC, H264,
 		{0},
 		NULL,
-		msm_vidc_set_ring_buffer_count_pebble},
-
+	      	msm_vidc_set_ring_buffer_count_pebble},
+	
 	{SECURE_MODE, ENC | DEC, H264 | HEVC | VP9 | AV1,
 		{0},
 		NULL,
@@ -2868,8 +2867,8 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 		NULL},
 
 	{META_ROI_INFO, ENC, H264 | HEVC,
-		{MIN_QUALITY, IR_PERIOD, BLUR_TYPES},
-		msm_vidc_adjust_roi_info_iris4,
+	{MIN_QUALITY, IR_PERIOD, BLUR_TYPES},
+	   msm_vidc_adjust_roi_info_iris4,
 		NULL},
 
 	{GRID_ENABLE, ENC, HEIC,

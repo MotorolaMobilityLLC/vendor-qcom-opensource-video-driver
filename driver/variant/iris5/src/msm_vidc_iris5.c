@@ -157,6 +157,7 @@ enum {
 #define AON_WRAPPER_SPARE_IRIS5                         (AON_BASE_OFFS_IRIS5 + 0x28)
 #define AON_WRAPPER_MVP_VIDEO_CTL_NOC_LPI_CONTROL_IRIS5 (AON_BASE_OFFS_IRIS5 + 0x2C)
 #define AON_WRAPPER_MVP_VIDEO_CTL_NOC_LPI_STATUS_IRIS5  (AON_BASE_OFFS_IRIS5 + 0x30)
+#define AON_WRAPPER_TSW_SW_FEATURE_IRIS5                (AON_BASE_OFFS_IRIS5 + 0x1000)
 
 /*
  * --------------------------------------------------------------------------
@@ -2178,6 +2179,9 @@ int msm_vidc_init_iris5(struct msm_vidc_core *core)
 	d_vpr_h("%s()\n", __func__);
 	core->venus_ops = &iris5_ops;
 	core->session_ops = &msm_session_ops;
+
+	/* add vvc disabled read register logic once it's accessible*/
+	core->platform->data.vvc_disabled = 0;
 
 	return 0;
 }

@@ -167,6 +167,7 @@ enum msm_vidc_hdr_format {
 #define ENC_FPS_WINDOW 3
 #define DEC_FPS_WINDOW 10
 #define INPUT_TIMER_LIST_SIZE 30
+#define PICTURE_TYPE_SIZE 30
 
 #define DEFAULT_COMPLEXITY 50
 
@@ -287,6 +288,7 @@ enum msm_vidc_hdr_format {
 	CAP(META_SEI_MASTERING_DISP)              \
 	CAP(META_SEI_CLL)                         \
 	CAP(META_HDR10PLUS)                       \
+	CAP(META_SEI_USERDATA_UNREGISTERED)       \
 	CAP(META_BUF_TAG)                         \
 	CAP(META_DPB_TAG_LIST)                    \
 	CAP(META_SUBFRAME_OUTPUT)                 \
@@ -378,6 +380,7 @@ enum msm_vidc_hdr_format {
 	CAP(ENC_RING_BUFFER_COUNT)                \
 	CAP(CLIENT_ID)                            \
 	CAP(SECURE_MODE)                          \
+	CAP(C2PA_MODE)                            \
 	CAP(OUTPUT_TX_FENCE_ID)                   \
 	CAP(INPUT_RX_FENCE_FD)                    \
 	CAP(OUTPUT_TX_FENCE_FD)                   \
@@ -497,6 +500,7 @@ enum msm_vidc_hdr_format {
 	BUF_TYPE(PERSIST)                         \
 	BUF_TYPE(VPSS)                            \
 	BUF_TYPE(PARTIAL_DATA)                    \
+	BUF_TYPE(PERSIST_COMV)                    \
 }
 
 #define FOREACH_ALLOW(ALLOW) {                    \
@@ -584,8 +588,20 @@ enum msm_vidc_buffer_region {
 	MSM_VIDC_SECURE_NONPIXEL                = BIT(4),
 	MSM_VIDC_SECURE_BITSTREAM               = BIT(5),
 	MSM_VIDC_SECURE_PIXEL                   = BIT(6),
-	MSM_VIDC_REGION_MAX                     = BIT(7),
+	MSM_VIDC_C2PA_NONPIXEL                  = BIT(7),
+	MSM_VIDC_C2PA_BITSTREAM                 = BIT(8),
+	MSM_VIDC_C2PA_PIXEL                     = BIT(9),
+	MSM_VIDC_REGION_MAX                     = BIT(10),
 };
+
+#define MSM_VIDC_NON_SECURE_REGIONS \
+	(MSM_VIDC_NON_SECURE | MSM_VIDC_NON_SECURE_BITSTREAM | MSM_VIDC_NON_SECURE_PIXEL)
+
+#define MSM_VIDC_SECURE_REGIONS \
+	(MSM_VIDC_SECURE_NONPIXEL | MSM_VIDC_SECURE_BITSTREAM | MSM_VIDC_SECURE_PIXEL)
+
+#define MSM_VIDC_C2PA_REGIONS \
+	(MSM_VIDC_C2PA_NONPIXEL | MSM_VIDC_C2PA_BITSTREAM | MSM_VIDC_C2PA_PIXEL)
 
 enum msm_vidc_device_region FOREACH_DEVICE_REGION(GENERATE_MSM_VIDC_ENUM);
 
@@ -728,6 +744,7 @@ enum msm_vidc_core_capability_type {
 	SUPPORTS_FREEZE,
 	SUPPORTS_MINIDUMP,
 	SUPPORTS_DEEPSLEEP,
+	BITSTREAM_COMV,
 	NUM_VPU,
 	SKIP_DELAYED_UNMAP,
 	SUPPORTS_CROP_SCALING,
@@ -934,6 +951,17 @@ struct msm_vidc_hfi_frame_info {
 	u64                    rx_fence_id[MAX_FENCE_COUNT];
 };
 
+struct msm_vidc_picture_type_entry {
+	u32                    frame_num;
+	u32                    picture_type;
+};
+
+struct msm_vidc_picture_type_q {
+	struct msm_vidc_picture_type_entry entries[PICTURE_TYPE_SIZE];
+	u32                                head;
+	u32                                count;
+};
+
 struct msm_vidc_decode_vpp_delay {
 	bool                   enable;
 	u32                    size;
@@ -1059,6 +1087,7 @@ struct msm_vidc_mem {
 	u8                          secure:1;
 	u8                          map_kernel:1;
 	u8                          delayed_unmap:1;
+	u8                          c2pa:1;
 	struct dma_buf             *dmabuf;
 #if (KERNEL_VERSION(5, 18, 0) <= LINUX_VERSION_CODE)
 	struct iosys_map            dmabuf_map;

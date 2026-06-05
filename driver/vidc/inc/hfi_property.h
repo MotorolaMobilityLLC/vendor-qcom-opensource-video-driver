@@ -598,6 +598,8 @@ enum hfi_picture_type {
 	HFI_PICTURE_CRA = 0x00000010,
 	HFI_PICTURE_BLA = 0x00000020,
 	HFI_PICTURE_NOSHOW = 0x00000040,
+	HFI_PICTURE_NEW = 0x00000080,
+	HFI_PICTURE_SEF = 0x00000100,
 };
 
 #define HFI_PROP_PICTURE_TYPE                                   0x03000162
@@ -795,12 +797,16 @@ enum hfi_log_video_encode_mode {
 
 #define HFI_PROP_DOWNSCALE_CROP_RECTANGLE                       0x030001C6
 
+#define HFI_PROP_PERSIST_COMV                                   0x030001C7
+
 enum hfi_cac_encode_mode {
 	HFI_CAC_MODE_HIGH    = 0x0,
 	HFI_CAC_MODE_MED    = 0x1,
 	HFI_CAC_MODE_LOW    = 0x2,
 };
 #define HFI_PROP_CONTENT_ADAPTIVE_CODING_MODE                   0x030001C9
+
+#define HFI_PROP_SEI_USERDATA_UNREGISTERED                      0x030001CB
 
 enum hfi_hdr_format {
 	HFI_HDR_FMT_NONE            = 0x0,

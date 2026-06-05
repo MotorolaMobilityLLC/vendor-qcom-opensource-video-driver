@@ -43,14 +43,13 @@ static struct dma_buf_attachment *msm_vidc_dma_buf_attach_ext(struct msm_vidc_co
 	}
 
 	/* reject non-secure mapping request for a secure buffer(or vice versa) */
-	if (cb->region & MSM_VIDC_NON_SECURE || cb->region & MSM_VIDC_NON_SECURE_BITSTREAM ||
-	    cb->region & MSM_VIDC_NON_SECURE_PIXEL) {
+	if (cb->region & MSM_VIDC_NON_SECURE_REGIONS) {
 		if (!is_non_secure_buffer(dbuf)) {
 			d_vpr_e("%s: secure buffer mapping to non-secure region %d not allowed\n",
 				__func__, cb->region);
 			return NULL;
 		}
-	} else {
+	} else if (!(cb->region & MSM_VIDC_C2PA_REGIONS)) {
 		if (is_non_secure_buffer(dbuf)) {
 			d_vpr_e("%s: non-secure buffer mapping to secure region %d not allowed\n",
 				__func__, cb->region);
@@ -78,6 +77,10 @@ static struct dma_buf_attachment *msm_vidc_dma_buf_attach_ext(struct msm_vidc_co
 		attach->dma_map_attrs |= DMA_ATTR_DELAYED_UNMAP;
 	if (is_sys_cache_present(core))
 		attach->dma_map_attrs |= 0UL /*TODO: define DMA_ATTR_IOMMU_USE_UPSTREAM_HINT*/;
+
+	/* add proxy map attribute for c2pa buffer */
+	if (cb->region & MSM_VIDC_C2PA_REGIONS)
+		attach->dma_map_attrs |= DMA_ATTR_QTI_SMMU_PROXY_MAP;
 
 	return attach;
 }
@@ -140,7 +143,11 @@ static int msm_vidc_memory_alloc_ext(struct msm_vidc_core *core, struct msm_vidc
 
 	size = ALIGN(mem->size, SZ_4K);
 
-	if (mem->secure) {
+	if (mem->c2pa) {
+		heap_name = "qcom,system";
+		/* c2pa buffers need to be aligned by 2MB */
+		size = ALIGN(mem->size, 2 * 1024 * 1024);
+	} else if (mem->secure) {
 		switch (mem->region) {
 		case MSM_VIDC_SECURE_PIXEL:
 			heap_name = "qcom,secure-pixel";
@@ -177,7 +184,8 @@ static int msm_vidc_memory_alloc_ext(struct msm_vidc_core *core, struct msm_vidc
 		goto error;
 	}
 
-	if (mem->secure && mem->type == MSM_VIDC_BUF_BIN) {
+	if (mem->secure && mem->type == MSM_VIDC_BUF_BIN &&
+	    !mem->c2pa) {
 		vmids[0] = VMID_CP_BITSTREAM;
 		perms[0] = PERM_READ | PERM_WRITE;
 
@@ -254,14 +262,13 @@ static int msm_vidc_memory_map_ext(struct msm_vidc_core *core, struct msm_vidc_m
 	}
 
 	/* reject non-secure mapping request for a secure buffer(or vice versa) */
-	if (mem->region & MSM_VIDC_NON_SECURE || mem->region & MSM_VIDC_NON_SECURE_BITSTREAM ||
-	    mem->region & MSM_VIDC_NON_SECURE_PIXEL) {
+	if (mem->region & MSM_VIDC_NON_SECURE_REGIONS) {
 		if (!is_non_secure_buffer(mem->dmabuf)) {
 			d_vpr_e("%s: secure buffer mapping to non-secure region %d not allowed\n",
 				__func__, mem->region);
 			return -EINVAL;
 		}
-	} else {
+	} else if (!(mem->region & MSM_VIDC_C2PA_REGIONS)) {
 		if (is_non_secure_buffer(mem->dmabuf)) {
 			d_vpr_e("%s: non-secure buffer mapping to secure region %d not allowed\n",
 				__func__, mem->region);
@@ -345,17 +352,32 @@ exit:
 	return rc;
 }
 
-static u32 msm_vidc_buffer_region_ext(struct msm_vidc_inst *inst,
+static u32 get_c2pa_region(u32 region)
+{
+	/*
+	 * c2pa session is same as secure except C2PA regions used
+	 * instead of SECURE regions
+	 */
+	if (region == MSM_VIDC_SECURE_NONPIXEL)
+		region = MSM_VIDC_C2PA_NONPIXEL;
+	else if (region == MSM_VIDC_SECURE_PIXEL)
+		region = MSM_VIDC_C2PA_PIXEL;
+	else if (region == MSM_VIDC_SECURE_BITSTREAM)
+		region = MSM_VIDC_C2PA_BITSTREAM;
+
+	return region;
+}
+
+static u32 msm_vidc_buffer_non_secure_region(struct msm_vidc_inst *inst,
 	enum msm_vidc_buffer_type buffer_type)
 {
 	struct msm_vidc_core *core = inst->core;
 	u32 region = MSM_VIDC_NON_SECURE;
 
-	if (!is_secure_session(inst)) {
-		if (is_crc_enabled(core))
-			return MSM_VIDC_NON_SECURE;
+	if (is_crc_enabled(core))
+		return MSM_VIDC_NON_SECURE;
 
-		switch (buffer_type) {
+	switch (buffer_type) {
 		case MSM_VIDC_BUF_ARP:
 			region = MSM_VIDC_NON_SECURE;
 			break;
@@ -381,18 +403,34 @@ static u32 msm_vidc_buffer_region_ext(struct msm_vidc_inst *inst,
 			break;
 		case MSM_VIDC_BUF_INPUT_META:
 		case MSM_VIDC_BUF_OUTPUT_META:
-		case MSM_VIDC_BUF_COMV:
 		case MSM_VIDC_BUF_NON_COMV:
 		case MSM_VIDC_BUF_LINE:
 		case MSM_VIDC_BUF_PERSIST:
 			region = MSM_VIDC_NON_SECURE;
 			break;
+		case MSM_VIDC_BUF_COMV:
+			if (is_comv_bitstream_cb(inst))
+				region = MSM_VIDC_NON_SECURE_BITSTREAM;
+			else
+				region = MSM_VIDC_NON_SECURE;
+			break;
+		case MSM_VIDC_BUF_PERSIST_COMV:
+			region = MSM_VIDC_NON_SECURE_BITSTREAM;
+			break;
 		default:
 			i_vpr_e(inst, "%s: invalid driver buffer type %d\n",
 				__func__, buffer_type);
-		}
-	} else {
-		switch (buffer_type) {
+	}
+
+	return region;
+}
+
+static u32 msm_vidc_buffer_secure_region(struct msm_vidc_inst *inst,
+	enum msm_vidc_buffer_type buffer_type)
+{
+	u32 region = MSM_VIDC_NON_SECURE;
+
+	switch (buffer_type) {
 		case MSM_VIDC_BUF_INPUT:
 			if (is_encode_session(inst))
 				region = MSM_VIDC_SECURE_PIXEL;
@@ -425,12 +463,22 @@ static u32 msm_vidc_buffer_region_ext(struct msm_vidc_inst *inst,
 			region = MSM_VIDC_SECURE_NONPIXEL;
 			break;
 		default:
-			i_vpr_e(inst, "%s: invalid driver buffer type %d\n",
-				__func__, buffer_type);
-		}
+		i_vpr_e(inst, "%s: invalid driver buffer type %d\n",
+			__func__, buffer_type);
 	}
+	if (is_c2pa_session(inst))
+		region = get_c2pa_region(region);
 
 	return region;
+}
+
+static u32 msm_vidc_buffer_region_ext(struct msm_vidc_inst *inst,
+	enum msm_vidc_buffer_type buffer_type)
+{
+	if (!is_secure_session(inst))
+		return msm_vidc_buffer_non_secure_region(inst, buffer_type);
+	else
+		return msm_vidc_buffer_secure_region(inst, buffer_type);
 }
 
 static int msm_vidc_memory_alloc_map_ext(struct msm_vidc_core *core, struct msm_vidc_mem *mem)

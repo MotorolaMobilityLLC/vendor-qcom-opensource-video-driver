@@ -222,6 +222,7 @@ static u32 msm_vidc_decoder_persist_size_iris36(struct msm_vidc_inst *inst)
 {
 	u32 size = 0;
 	u32 rpu_enabled = 0;
+	u32 persist_comv_enable = is_comv_bitstream_cb(inst);
 
 	if (inst->capabilities[META_DOLBY_RPU].value)
 		rpu_enabled = 1;
@@ -231,7 +232,7 @@ static u32 msm_vidc_decoder_persist_size_iris36(struct msm_vidc_inst *inst)
 	} else if (inst->codec == MSM_VIDC_HEVC || inst->codec == MSM_VIDC_HEIC) {
 		HFI_BUFFER_PERSIST_H265D(size, rpu_enabled);
 	} else if (inst->codec == MSM_VIDC_VP9) {
-		HFI_BUFFER_PERSIST_VP9D(size);
+		HFI_BUFFER_PERSIST_VP9D(size, persist_comv_enable);
 	} else if (inst->codec == MSM_VIDC_AV1) {
 		/*
 		 * When DRAP is enabled, COMV buffer is part of PERSIST buffer and
@@ -243,14 +244,47 @@ static u32 msm_vidc_decoder_persist_size_iris36(struct msm_vidc_inst *inst)
 		if (inst->capabilities[DRAP].value)
 			HFI_BUFFER_PERSIST_AV1D(size,
 				inst->capabilities[FRAME_WIDTH].max,
-				inst->capabilities[FRAME_HEIGHT].max, 16);
+				inst->capabilities[FRAME_HEIGHT].max, 16,
+				persist_comv_enable);
 		else
-			HFI_BUFFER_PERSIST_AV1D(size, 0, 0, 0);
+			HFI_BUFFER_PERSIST_AV1D(size, 0, 0, 0, persist_comv_enable);
 	} else if (inst->codec == MSM_VIDC_MPEG2) {
 		HFI_BUFFER_PERSIST_MP2D(size);
 	}
 
 	i_vpr_l(inst, "%s: size %d\n", __func__, size);
+	return size;
+}
+
+static u32 msm_vidc_decoder_persist_comv_size_iris36(struct msm_vidc_inst *inst)
+{
+	u32 size = 0;
+
+	if (!inst) {
+		d_vpr_e("%s: invalid params\n", __func__);
+		return size;
+	}
+
+	if (inst->codec == MSM_VIDC_VP9) {
+		HFI_BUFFER_PERSIST_COMV_VP9D(size);
+	} else if (inst->codec == MSM_VIDC_AV1) {
+		/*
+		 * When DRAP is enabled, COMV buffer is part of PERSIST buffer and
+		 * should not be allocated separately. PERSIST buffer should include
+		 * COMV buffer calculated with width, height, refcount.
+		 * When DRAP is disabled, COMV buffer should not be included in PERSIST
+		 * buffer.
+		 */
+		if (inst->capabilities[DRAP].value)
+			HFI_BUFFER_PERSIST_COMV_AV1D(size,
+				inst->capabilities[FRAME_WIDTH].max,
+				inst->capabilities[FRAME_HEIGHT].max, 16);
+		else
+			HFI_BUFFER_PERSIST_COMV_AV1D(size, 0, 0, 0);
+	}
+
+	i_vpr_l(inst, "%s: size %d\n", __func__, size);
+
 	return size;
 }
 
@@ -653,6 +687,7 @@ int msm_buffer_size_iris36(struct msm_vidc_inst *inst,
 		{MSM_VIDC_BUF_PERSIST,         msm_vidc_decoder_persist_size_iris36     },
 		{MSM_VIDC_BUF_DPB,             msm_vidc_decoder_dpb_size_iris36         },
 		{MSM_VIDC_BUF_PARTIAL_DATA,    msm_vidc_decoder_partial_data_size_iris36 },
+		{MSM_VIDC_BUF_PERSIST_COMV,    msm_vidc_decoder_persist_comv_size_iris36 },
 	};
 	static const struct msm_vidc_buf_type_handle enc_buf_type_handle[] = {
 		{MSM_VIDC_BUF_INPUT,           msm_vidc_encoder_input_size              },
@@ -808,6 +843,7 @@ int msm_buffer_min_count_iris36(struct msm_vidc_inst *inst,
 	case MSM_VIDC_BUF_ARP:
 	case MSM_VIDC_BUF_VPSS:
 	case MSM_VIDC_BUF_PARTIAL_DATA:
+	case MSM_VIDC_BUF_PERSIST_COMV:
 		count = msm_vidc_internal_buffer_count(inst, buffer_type);
 		break;
 	case MSM_VIDC_BUF_DPB:

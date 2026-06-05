@@ -44,6 +44,7 @@ struct msm_vidc_mem_list_info {
 	struct msm_vidc_mem_list        persist;
 	struct msm_vidc_mem_list        vpss;
 	struct msm_vidc_mem_list        partial_data;
+	struct msm_vidc_mem_list        persist_comv;
 };
 
 struct msm_vidc_buffers_info {
@@ -61,6 +62,7 @@ struct msm_vidc_buffers_info {
 	struct msm_vidc_buffers        persist;
 	struct msm_vidc_buffers        vpss;
 	struct msm_vidc_buffers        partial_data;
+	struct msm_vidc_buffers        persist_comv;
 };
 
 struct buf_queue {
@@ -107,6 +109,7 @@ struct msm_vidc_inst {
 	struct msm_vidc_timestamps         ts_reorder; /* struct msm_vidc_timestamp */
 	struct msm_vidc_subscription_params       subcr_params[MAX_PORT];
 	struct msm_vidc_hfi_frame_info     hfi_frame_info;
+	struct msm_vidc_picture_type_q     picture_type_q;
 	struct msm_vidc_decode_batch       decode_batch;
 	struct msm_vidc_decode_vpp_delay   decode_vpp_delay;
 	struct msm_vidc_session_idle       session_idle;

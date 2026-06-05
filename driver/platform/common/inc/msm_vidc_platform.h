@@ -273,6 +273,7 @@ struct msm_vidc_platform_data {
 	struct msm_vidc_efuse_data *efuse_data;
 	unsigned int efuse_data_size;
 	unsigned int sku_version;
+	unsigned int vvc_disabled;
 	unsigned int vpu_ver;
 	struct msm_vidc_format_capability *format_data;
 	const u32 *psc_avc_tbl;
@@ -388,6 +389,7 @@ int msm_vidc_v4l2_to_hfi_enum(struct msm_vidc_inst *inst,
 int msm_vidc_packetize_control(struct msm_vidc_inst *inst,
 			       enum msm_vidc_inst_capability_type cap_id, u32 payload_type,
 			       void *hfi_val, u32 payload_size, const char *func);
+int msm_vidc_adjust_secure_mode(void *instance, struct v4l2_ctrl *ctrl);
 int msm_vidc_adjust_bitrate(void *instance, struct v4l2_ctrl *ctrl);
 int msm_vidc_adjust_bitrate_apv(void *instance, struct v4l2_ctrl *ctrl);
 int msm_vidc_adjust_constant_quality(void *instance, struct v4l2_ctrl *ctrl);

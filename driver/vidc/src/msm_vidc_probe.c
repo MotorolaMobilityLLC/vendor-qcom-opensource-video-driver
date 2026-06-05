@@ -41,6 +41,11 @@ struct msm_vidc_core *g_core;
 const char video_banner[] = "Video-Banner: (" __stringify(VIDEO_COMPILE_BY) "@"
 	__stringify(VIDEO_COMPILE_HOST) ") (" __stringify(VIDEO_COMPILE_TIME) ")";
 
+static inline bool has_c2pa(const char *s)
+{
+	return strnstr(s, "c2pa", strlen(s)) != NULL;
+}
+
 static inline bool is_video_device(struct device *dev)
 {
 	return !!(of_device_is_compatible(dev->of_node, "qcom,sm8450-vidc") ||
@@ -65,6 +70,7 @@ static inline bool is_video_device(struct device *dev)
 		of_device_is_compatible(dev->of_node, "qcom,niobe-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,alor-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,art-vidc") ||
+		of_device_is_compatible(dev->of_node, "qcom,art-vidc-v2") ||
 		of_device_is_compatible(dev->of_node, "qcom,x1e80100-vidc") ||
 		of_device_is_compatible(dev->of_node, "qcom,x1e80100-iris") ||
 		of_device_is_compatible(dev->of_node, "qcom,sa8775p-iris") ||
@@ -74,7 +80,8 @@ static inline bool is_video_device(struct device *dev)
 		of_device_is_compatible(dev->of_node, "qcom,msm-vidc-shikra") ||
 		of_device_is_compatible(dev->of_node, "qcom,msm-vidc-ravelin") ||
 		of_device_is_compatible(dev->of_node, "qcom,artlh-vidc") ||
-		of_device_is_compatible(dev->of_node, "qcom,pebble-vidc"));
+		of_device_is_compatible(dev->of_node, "qcom,pebble-vidc") ||
+		of_device_is_compatible(dev->of_node, "qcom,msm-vidc-bourtzi")); 
 }
 
 static inline bool is_video_context_bank_device_node(struct device_node *of_node)
@@ -84,7 +91,10 @@ static inline bool is_video_context_bank_device_node(struct device_node *of_node
 		of_device_is_compatible(of_node, "qcom,vidc,cb-sec-non-pxl") ||
 		of_device_is_compatible(of_node, "qcom,vidc,cb-ns") ||
 		of_device_is_compatible(of_node, "qcom,vidc,cb-ns-bitstream") ||
-		of_device_is_compatible(of_node, "qcom,vidc,cb-ns-pxl"));
+		of_device_is_compatible(of_node, "qcom,vidc,cb-ns-pxl") ||
+		of_device_is_compatible(of_node, "qcom,vidc,cb-c2pa-non-pxl") ||
+		of_device_is_compatible(of_node, "qcom,vidc,cb-c2pa-pxl") ||
+		of_device_is_compatible(of_node, "qcom,vidc,cb-c2pa-bitstream"));
 }
 
 static inline bool is_video_context_bank_device(struct device *dev)
@@ -143,8 +153,33 @@ static ssize_t sku_version_show(struct device *dev,
 
 static DEVICE_ATTR_RO(sku_version);
 
+static ssize_t vvc_disabled_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct msm_vidc_core *core;
+
+	/*
+	 * Default vvc_disabled: 0 (VVC enabled)
+	 * driver possibly not probed yet or not the main device.
+	 */
+	if (!dev || !dev->driver)
+		return scnprintf(buf, PAGE_SIZE, "%d", 0);
+
+	core = dev_get_drvdata(dev);
+	if (!core || !core->platform) {
+		d_vpr_e("%s: invalid core\n", __func__);
+		return scnprintf(buf, PAGE_SIZE, "%d", 0);
+	}
+
+	return scnprintf(buf, PAGE_SIZE, "%d",
+			core->platform->data.vvc_disabled);
+}
+
+static DEVICE_ATTR_RO(vvc_disabled);
+
 static struct attribute *msm_vidc_core_attrs[] = {
 	&dev_attr_sku_version.attr,
+	&dev_attr_vvc_disabled.attr,
 	NULL
 };
 
@@ -165,6 +200,7 @@ static const struct of_device_id msm_vidc_dt_match[] = {
 	{.compatible = "qcom,canoe-vidc-v2"},
 	{.compatible = "qcom,canoe-vidc-v3"},
 	{.compatible = "qcom,art-vidc"},
+	{.compatible = "qcom,art-vidc-v2"},
 	{.compatible = "qcom,seraph-vidc"},
 	{.compatible = "qcom,seraph-vidc-v2"},
 	{.compatible = "qcom,pikachu-vidc"},
@@ -183,6 +219,7 @@ static const struct of_device_id msm_vidc_dt_match[] = {
 	{.compatible = "qcom,sc7280-venus"},
 	{.compatible = "qcom,msm-vidc-ravelin"},
 	{.compatible = "qcom,artlh-vidc"},
+	{.compatible = "qcom,msm-vidc-bourtzi"},
 	{.compatible = "qcom,msm-vidc-shikra"},
 	{.compatible = "qcom,artlh-vidc"},
 	{.compatible = "qcom,pebble-vidc"},
@@ -192,6 +229,9 @@ static const struct of_device_id msm_vidc_dt_match[] = {
 	{.compatible = "qcom,vidc,cb-sec-non-pxl"},
 	{.compatible = "qcom,vidc,cb-sec-bitstream"},
 	{.compatible = "qcom,vidc,cb-sec-pxl"},
+	{.compatible = "qcom,vidc,cb-c2pa-non-pxl"},
+	{.compatible = "qcom,vidc,cb-c2pa-pxl"},
+	{.compatible = "qcom,vidc,cb-c2pa-bitstream"},
 	MSM_VIDC_EMPTY_BRACE
 };
 MODULE_DEVICE_TABLE(of, msm_vidc_dt_match);
@@ -538,6 +578,11 @@ static int msm_vidc_setup_context_bank(struct msm_vidc_core *core,
 
 	/* populate dev & domain field */
 	cb->dev = dev;
+	if (has_c2pa(cb->name)) {
+		d_vpr_h("%s: Skip to get iommu domain, c2pa cb (%s)\n", __func__, cb->name);
+		return 0;
+	}
+
 	cb->domain = iommu_get_domain_for_dev(cb->dev);
 	if (!cb->domain) {
 		d_vpr_e("%s: Failed to get iommu domain for %s\n", __func__, dev_name(dev));

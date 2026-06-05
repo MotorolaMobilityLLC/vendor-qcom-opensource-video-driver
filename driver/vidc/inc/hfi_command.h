@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Copyright (c) 2020-2021, The Linux Foundation. All rights reserved.
- * Copyright (c) 2023-2025 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
 #ifndef __H_HFI_COMMAND_H__
@@ -99,6 +99,7 @@ enum hfi_buffer_type {
 	HFI_BUFFER_PERSIST        = 0x0000000C,
 	HFI_BUFFER_VPSS           = 0x0000000D,
 	HFI_BUFFER_EXTERNAL_METADATA  = 0x00000011,
+	HFI_BUFFER_PERSIST_COMV   = 0x00000013,
 };
 
 enum hfi_buffer_subcache_type {

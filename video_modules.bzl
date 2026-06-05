@@ -123,6 +123,12 @@ module_entry(
             "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",
             "driver/platform/ar50lt/src/msm_vidc_ravelin.c",
         ],
+        "CONFIG_MSM_VIDC_BOURTZI" : [
+            "driver/variant/ar50lt/src/msm_vidc_buffer_ar50lt.c",
+            "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
+            "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",
+            "driver/platform/bourtzi/src/msm_vidc_bourtzi.c",
+        ],
         "CONFIG_MSM_VIDC_SHIKRA" : [
             "driver/variant/ar50lt/src/msm_vidc_buffer_ar50lt.c",
             "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
@@ -267,6 +273,12 @@ module_entry(
         ],
         "CONFIG_MSM_VIDC_RAVELIN" : [
             "driver/platform/ar50lt/src/msm_vidc_ravelin.c",
+            "driver/variant/ar50lt/src/msm_vidc_buffer_ar50lt.c",
+            "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
+            "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",
+        ],
+        "CONFIG_MSM_VIDC_BOURTZI" : [
+            "driver/platform/bourtzi/src/bourtzi.c",
             "driver/variant/ar50lt/src/msm_vidc_buffer_ar50lt.c",
             "driver/variant/ar50lt/src/msm_vidc_power_ar50lt.c",
             "driver/variant/ar50lt/src/msm_vidc_ar50lt.c",

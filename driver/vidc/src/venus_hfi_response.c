@@ -263,9 +263,26 @@ static bool check_for_packet_payload(struct msm_vidc_inst *inst,
 		if (pkt->type == HFI_CMD_BUFFER)
 			payload_size = sizeof(struct hfi_buffer);
 		break;
-	default:
-		payload_size = 0;
+	case HFI_PAYLOAD_BLOB:
+	case HFI_PAYLOAD_STRING:
+		/* variable-length types: require at least 1 byte of payload */
+		payload_size = 1;
 		break;
+	case HFI_PAYLOAD_U32_ARRAY:
+	case HFI_PAYLOAD_S32_ARRAY:
+		/* array of 32-bit elements: require at least one element */
+		payload_size = sizeof(u32);
+		break;
+	case HFI_PAYLOAD_U64_ARRAY:
+	case HFI_PAYLOAD_S64_ARRAY:
+		/* array of 64-bit elements: require at least one element */
+		payload_size = sizeof(u64);
+		break;
+	default:
+		i_vpr_e(inst,
+			"%s: unsupported payload_info %#x for packet %#x\n",
+			func, pkt->payload_info, pkt->type);
+		return false;
 	}
 
 	if (pkt->size < sizeof(struct hfi_packet) + payload_size) {
@@ -521,6 +538,36 @@ static int handle_session_drain(struct msm_vidc_inst *inst,
 		return rc;
 
 	return rc;
+}
+
+static void msm_vidc_store_picture_type(struct msm_vidc_inst *inst, u32 picture_type)
+{
+	struct msm_vidc_picture_type_q *q;
+	u32 index, pre_index;
+	u32 frame_num = 0;
+
+	if (!inst || inst->codec != MSM_VIDC_AV1)
+		return;
+
+	q = &inst->picture_type_q;
+	index = q->head % PICTURE_TYPE_SIZE;
+	/* frame_num is increased frame by frame*/
+	if (q->count != 0) {
+		pre_index = (index + PICTURE_TYPE_SIZE - 1) % PICTURE_TYPE_SIZE;
+		frame_num = q->entries[pre_index].frame_num + 1;
+	}
+	/* store frame_num and picture type in circular queue*/
+	q->entries[index].frame_num = frame_num;
+	q->entries[index].picture_type = picture_type;
+	/* head: place that next time will write to*/
+	q->head = (index + 1) % PICTURE_TYPE_SIZE;
+	/* count: how many frames stored in the queue*/
+	if (q->count < PICTURE_TYPE_SIZE)
+		q->count++;
+
+	i_vpr_l(inst,
+		"%s: av1 frame_num %u picture_type %#x stored at index %u, valid count %u\n",
+		__func__, frame_num, picture_type, index, q->count);
 }
 
 static int get_driver_buffer_flags(struct msm_vidc_inst *inst, u32 hfi_flags)
@@ -1620,6 +1667,14 @@ static int handle_session_buffer(struct msm_vidc_inst *inst,
 		return 0;
 	}
 
+	if (pkt->payload_info != HFI_PAYLOAD_STRUCTURE) {
+		i_vpr_e(inst,
+			"%s: invalid payload_info %#x for HFI_CMD_BUFFER, expected HFI_PAYLOAD_STRUCTURE\n",
+			__func__, pkt->payload_info);
+		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
+		return 0;
+	}
+
 	buffer = (struct hfi_buffer *)((u8 *)pkt + sizeof(struct hfi_packet));
 	if (!is_valid_hfi_buffer_type(inst, buffer->type, __func__)) {
 		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
@@ -1809,6 +1864,14 @@ static int handle_session_early_notify_partial_frame(struct msm_vidc_inst *inst,
 		goto error;
 	}
 
+	if (pkt->payload_info != HFI_PAYLOAD_U64) {
+		i_vpr_e(inst,
+			"%s: invalid payload_info %#x, expected HFI_PAYLOAD_U64\n",
+			__func__, pkt->payload_info);
+		rc = -EINVAL;
+		goto error;
+	}
+
 	fcontext = &inst->output_tx_f_context;
 	fence_id = *(u64 *)((u8 *)pkt + sizeof(struct hfi_packet));
 	fence = msm_vidc_get_fence_from_id(inst, &fcontext->fence_list, fence_id);
@@ -1889,7 +1952,7 @@ static int handle_session_command(struct msm_vidc_inst *inst,
 }
 
 static int handle_dpb_list_property(struct msm_vidc_inst *inst,
-				    struct hfi_packet *pkt)
+	struct hfi_packet *pkt)
 {
 	u32 payload_size, num_words_in_payload;
 	u8 *payload_start;
@@ -1901,6 +1964,15 @@ static int handle_dpb_list_property(struct msm_vidc_inst *inst,
 	if (!is_decode_session(inst)) {
 		i_vpr_e(inst,
 			"%s: unsupported for non-decode session\n", __func__);
+		return -EINVAL;
+	}
+
+	if (pkt->payload_info != HFI_PAYLOAD_BLOB &&
+	    pkt->payload_info != HFI_PAYLOAD_NONE) {
+		i_vpr_e(inst,
+			"%s: invalid payload_info %#x, expected HFI_PAYLOAD_BLOB or HFI_PAYLOAD_NONE\n",
+			__func__, pkt->payload_info);
+		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
 		return -EINVAL;
 	}
 
@@ -1973,6 +2045,15 @@ static int handle_property_output_tx_fence_array(struct msm_vidc_inst *inst,
 		return -EINVAL;
 	}
 
+	if (pkt->payload_info != HFI_PAYLOAD_U64_ARRAY &&
+		pkt->payload_info != HFI_PAYLOAD_U64) {
+		i_vpr_e(inst,
+			"%s: invalid payload_info %#x, expected HFI_PAYLOAD_U64_ARRAY or HFI_PAYLOAD_U64\n",
+			__func__, pkt->payload_info);
+		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
+		return -EINVAL;
+	}
+
 	payload_size = pkt->size - sizeof(struct hfi_packet);
 	fence_count = payload_size / sizeof(u64);
 	payload_start = (u8 *)((u8 *)pkt + sizeof(struct hfi_packet));
@@ -2013,6 +2094,15 @@ static int handle_property_output_rx_fence_array(struct msm_vidc_inst *inst,
 		return -EINVAL;
 	}
 
+	if (pkt->payload_info != HFI_PAYLOAD_U64_ARRAY &&
+		pkt->payload_info != HFI_PAYLOAD_U64) {
+		i_vpr_e(inst,
+			"%s: invalid payload_info %#x, expected HFI_PAYLOAD_U64_ARRAY\n",
+			__func__, pkt->payload_info);
+		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
+		return -EINVAL;
+	}
+
 	payload_size = pkt->size - sizeof(struct hfi_packet);
 	fence_count = payload_size / sizeof(u64);
 	payload_start = (u8 *)((u8 *)pkt + sizeof(struct hfi_packet));
@@ -2040,11 +2130,118 @@ static int handle_property_output_rx_fence_array(struct msm_vidc_inst *inst,
 	return 0;
 }
 
+static bool validate_property_payload_info(struct msm_vidc_inst *inst,
+					   struct hfi_packet *pkt)
+{
+	u32 expected = HFI_PAYLOAD_NONE;
+
+	switch (pkt->type) {
+	/* 32-bit packed properties */
+	case HFI_PROP_BITSTREAM_RESOLUTION:
+	case HFI_PROP_LUMA_CHROMA_BIT_DEPTH:
+	case HFI_PROP_CODED_FRAMES:
+	case HFI_PROP_SIGNAL_COLOR_INFO:
+	case HFI_PROP_MAX_NUM_REORDER_FRAMES:
+	case HFI_PROP_AV1_TILE_ROWS_COLUMNS:
+		expected = HFI_PAYLOAD_32_PACKED;
+		break;
+	/* 32-bit scalar properties */
+	case HFI_PROP_BUFFER_FW_MIN_OUTPUT_COUNT:
+	case HFI_PROP_PIC_ORDER_CNT_TYPE:
+	case HFI_PROP_AV1_FILM_GRAIN_PRESENT:
+	case HFI_PROP_AV1_SUPER_BLOCK_ENABLED:
+	case HFI_PROP_SUBFRAME_INPUT:
+	case HFI_PROP_WORST_COMPRESSION_RATIO:
+	case HFI_PROP_WORST_COMPLEXITY_FACTOR:
+	case HFI_PROP_AV1_UNIFORM_TILE_SPACING:
+	case HFI_PROP_CABAC_SESSION:
+	case HFI_PROP_STAGE:
+	case HFI_PROP_PIPE:
+		expected = HFI_PAYLOAD_U32;
+		break;
+	/* 32-bit enum properties */
+	case HFI_PROP_PROFILE:
+	case HFI_PROP_LEVEL:
+	case HFI_PROP_TIER:
+	case HFI_PROP_QUALITY_MODE:
+		expected = HFI_PAYLOAD_U32_ENUM;
+		break;
+	/*
+	 * HFI doc currently specifies HFI_PAYLOAD_U32 for PICTURE_TYPE and
+	 * carries a FIXME that it should be HFI_PAYLOAD_U32_ENUM. Accept both
+	 * for compatibility with firmware revisions.
+	 */
+	case HFI_PROP_PICTURE_TYPE:
+		if (pkt->payload_info != HFI_PAYLOAD_U32 &&
+		    pkt->payload_info != HFI_PAYLOAD_U32_ENUM) {
+			i_vpr_e(inst,
+				"%s: invalid payloadinfo %#x for property %#x, expected %#x or %#x\n",
+				__func__, pkt->payload_info, pkt->type,
+				HFI_PAYLOAD_U32, HFI_PAYLOAD_U32_ENUM);
+			return false;
+		}
+		return true;
+	/* 64-bit packed property (two u32 fields) */
+	case HFI_PROP_CROP_OFFSETS:
+		if (pkt->payload_info != HFI_PAYLOAD_64_PACKED &&
+		    pkt->payload_info != HFI_PAYLOAD_U64) {
+			i_vpr_e(inst,
+				"%s: invalid payloadinfo %#x for property %#x, expected %#x or %#x\n",
+				__func__, pkt->payload_info, pkt->type,
+				HFI_PAYLOAD_64_PACKED, HFI_PAYLOAD_U64);
+			return false;
+		}
+		return true;
+	/*
+	 * DPB_LIST is documented as HFI_PAYLOAD_BLOB. Firmware may also send
+	 * the property without payload to indicate an empty DPB list.
+	 */
+	case HFI_PROP_DPB_LIST:
+		if (pkt->payload_info != HFI_PAYLOAD_BLOB &&
+		    pkt->payload_info != HFI_PAYLOAD_NONE) {
+			i_vpr_e(inst,
+				"%s: invalid payloadinfo %#x for property %#x, expected %#x or %#x\n",
+				__func__, pkt->payload_info, pkt->type,
+				HFI_PAYLOAD_BLOB, HFI_PAYLOAD_NONE);
+			return false;
+		}
+		return true;
+	/* u64 array properties */
+	case HFI_PROP_TX_FENCE_ID_OUTPUT:
+	case HFI_PROP_RX_FENCE_ID_OUTPUT:
+		if (pkt->payload_info != HFI_PAYLOAD_U64 &&
+		    pkt->payload_info != HFI_PAYLOAD_U64_ARRAY) {
+			i_vpr_e(inst,
+				"%s: invalid payloadinfo %#x for property %#x, expected %#x or %#x\n",
+				__func__, pkt->payload_info, pkt->type,
+				HFI_PAYLOAD_U64, HFI_PAYLOAD_U64_ARRAY);
+			return false;
+		}
+		return true;
+	default:
+		/* unknown property - allow through, handled by switch default */
+		return true;
+	}
+
+	if (pkt->payload_info != expected) {
+		i_vpr_e(inst,
+			"%s: invalid payload_info %#x for property %#x, expected %#x\n",
+			__func__, pkt->payload_info, pkt->type, expected);
+		return false;
+	}
+	return true;
+}
+
 static int handle_property_with_payload(struct msm_vidc_inst *inst,
 					struct hfi_packet *pkt, u32 port)
 {
 	int rc = 0;
 	u32 *payload_ptr = NULL;
+
+	if (!validate_property_payload_info(inst, pkt)) {
+		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
+		return -EINVAL;
+	}
 
 	payload_ptr = (u32 *)((u8 *)pkt + sizeof(struct hfi_packet));
 	if (!payload_ptr) {
@@ -2096,6 +2293,7 @@ static int handle_property_with_payload(struct msm_vidc_inst *inst,
 		break;
 	case HFI_PROP_PICTURE_TYPE:
 		inst->hfi_frame_info.picture_type = payload_ptr[0];
+		msm_vidc_store_picture_type(inst, inst->hfi_frame_info.picture_type);
 		if (inst->hfi_frame_info.picture_type & HFI_PICTURE_B)
 			inst->has_bframe = true;
 		if (inst->hfi_frame_info.picture_type & HFI_PICTURE_IDR)
@@ -2256,6 +2454,12 @@ static int handle_image_version_property(struct msm_vidc_core *core,
 	u32 i = 0;
 	u8 *str_image_version;
 	u32 req_bytes;
+
+	if (pkt->payload_info != HFI_PAYLOAD_STRING) {
+		d_vpr_e("%s: invalid payload_info %#x, expected HFI_PAYLOAD_STRING\n",
+			__func__, pkt->payload_info);
+		return -EINVAL;
+	}
 
 	req_bytes = pkt->size - sizeof(*pkt);
 	if (req_bytes < VENUS_VERSION_LENGTH - 1) {

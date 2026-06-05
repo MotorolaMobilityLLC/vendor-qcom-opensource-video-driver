@@ -51,8 +51,11 @@ u32 msm_vidc_output_min_count(struct msm_vidc_inst *inst)
 	if (!is_decode_session(inst) && !is_encode_session(inst))
 		return 0;
 
-	if (is_thumbnail_session(inst))
-		return 1;
+	if (is_thumbnail_session(inst)) {
+		i_vpr_h(inst, "%s: thumbnail session fw_min_count %d\n",
+			__func__, inst->fw_min_count);
+		return inst->fw_min_count;
+	}
 
 	if (is_encode_session(inst))
 		return MIN_ENC_OUTPUT_BUFFERS;
@@ -194,8 +197,7 @@ u32 msm_vidc_internal_buffer_count(struct msm_vidc_inst *inst,
 			/* mpeg2 does not need bin and partial data buffers */
 			if (inst->codec == MSM_VIDC_MPEG2)
 				count = 0;
-		} else if (buffer_type == MSM_VIDC_BUF_COMV ||
-			buffer_type == MSM_VIDC_BUF_NON_COMV) {
+		} else if (buffer_type == MSM_VIDC_BUF_NON_COMV) {
 			if (inst->codec == MSM_VIDC_H264 ||
 				inst->codec == MSM_VIDC_HEVC ||
 				inst->codec == MSM_VIDC_HEIC ||
@@ -204,6 +206,30 @@ u32 msm_vidc_internal_buffer_count(struct msm_vidc_inst *inst,
 				count = 1;
 			else
 				count = 0;
+		} else if (buffer_type == MSM_VIDC_BUF_COMV) {
+			if (inst->codec == MSM_VIDC_H264 ||
+				inst->codec == MSM_VIDC_HEVC ||
+				inst->codec == MSM_VIDC_HEIC ||
+				inst->codec == MSM_VIDC_VVC) {
+				count = 1;
+			} else if (inst->codec == MSM_VIDC_AV1) {
+				if (is_comv_bitstream_cb(inst)) {
+					/*
+					 * DRAP comv is not queued as it is
+					 * in MSM_VIDC_BUF_PERSIST_COMV
+					 */
+					if (!inst->capabilities[DRAP].value)
+						count = 1;
+				} else {
+					count = 1;
+				}
+			}
+		} else if (buffer_type == MSM_VIDC_BUF_PERSIST_COMV) {
+			if (is_comv_bitstream_cb(inst)) {
+				if (inst->codec == MSM_VIDC_VP9 ||
+					inst->codec == MSM_VIDC_AV1)
+					count = 1;
+			}
 		} else {
 			i_vpr_e(inst, "%s: unsupported buffer type %s\n",
 				__func__, buf_name(buffer_type));

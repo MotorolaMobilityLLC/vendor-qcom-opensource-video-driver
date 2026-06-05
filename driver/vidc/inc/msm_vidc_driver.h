@@ -62,6 +62,11 @@ static inline bool is_secure_session(struct msm_vidc_inst *inst)
 	return !!(inst->capabilities[SECURE_MODE].value);
 }
 
+static inline bool is_c2pa_session(struct msm_vidc_inst *inst)
+{
+	return !!(inst->capabilities[C2PA_MODE].value);
+}
+
 static inline bool is_input_buffer(enum msm_vidc_buffer_type buffer_type)
 {
 	return buffer_type == MSM_VIDC_BUF_INPUT;
@@ -122,7 +127,8 @@ static inline bool is_internal_buffer(enum msm_vidc_buffer_type buffer_type)
 		buffer_type == MSM_VIDC_BUF_DPB ||
 		buffer_type == MSM_VIDC_BUF_PERSIST ||
 		buffer_type == MSM_VIDC_BUF_VPSS ||
-		buffer_type == MSM_VIDC_BUF_PARTIAL_DATA;
+		buffer_type == MSM_VIDC_BUF_PARTIAL_DATA ||
+		buffer_type == MSM_VIDC_BUF_PERSIST_COMV;
 }
 
 static inline bool is_meta_cap(struct msm_vidc_inst *inst, u32 cap)
@@ -469,9 +475,16 @@ static inline bool is_session_error(struct msm_vidc_inst *inst)
 
 static inline bool is_secure_region(enum msm_vidc_buffer_region region)
 {
-	return !(region & MSM_VIDC_NON_SECURE ||
-		 region & MSM_VIDC_NON_SECURE_BITSTREAM ||
-		 region & MSM_VIDC_NON_SECURE_PIXEL);
+	return (region & MSM_VIDC_SECURE_NONPIXEL ||
+		region & MSM_VIDC_SECURE_BITSTREAM ||
+		region & MSM_VIDC_SECURE_PIXEL);
+}
+
+static inline bool is_c2pa_region(enum msm_vidc_buffer_region region)
+{
+	return (region & MSM_VIDC_C2PA_NONPIXEL ||
+		region & MSM_VIDC_C2PA_PIXEL ||
+		region & MSM_VIDC_C2PA_BITSTREAM);
 }
 
 static inline bool is_enc_slice_delivery_mode(struct msm_vidc_inst *inst)
@@ -507,6 +520,19 @@ static inline bool is_multi_view_session(struct msm_vidc_inst *inst)
 		V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_MULTIVIEW ||
 		inst->capabilities[PROFILE].value ==
 		V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_MULTIVIEW));
+}
+
+static inline bool is_comv_bitstream_cb(void *instance)
+{
+	struct msm_vidc_inst *inst = (struct msm_vidc_inst *)instance;
+	struct msm_vidc_core *core = inst->core;
+
+	if (!core->capabilities[BITSTREAM_COMV].value)
+		return false;
+	if (!is_secure_session(inst) && is_decode_session(inst))
+		return true;
+
+	return false;
 }
 
 const char *cap_name(enum msm_vidc_inst_capability_type cap_id);
@@ -565,6 +591,7 @@ int msm_vidc_add_session(struct msm_vidc_inst *inst);
 int msm_vidc_session_open(struct msm_vidc_inst *inst);
 int msm_vidc_session_set_codec(struct msm_vidc_inst *inst);
 int msm_vidc_session_set_secure_mode(struct msm_vidc_inst *inst);
+int msm_vidc_session_set_persist_comv(struct msm_vidc_inst *inst);
 int msm_vidc_session_set_default_header(struct msm_vidc_inst *inst);
 int msm_vidc_session_streamoff(struct msm_vidc_inst *inst,
 			       enum msm_vidc_port_type port);

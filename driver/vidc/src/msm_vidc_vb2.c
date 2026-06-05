@@ -1074,6 +1074,10 @@ int msm_vidc_start_streaming(struct msm_vidc_inst *inst, struct vb2_queue *q)
 			if (rc)
 				return rc;
 		}
+
+		rc = msm_vidc_session_set_persist_comv(inst);
+		if (rc)
+			return rc;
 	}
 
 	if (is_decode_session(inst))

@@ -35,7 +35,11 @@ enum video_memory_region {
 	VIDEO_REGION_VM0_NONSECURE_NP_ID    = 5,
 	VIDEO_REGION_VM1_NONSECURE_NP_ID    = 6,
 	VIDEO_REGION_VM2_NONSECURE_NP_ID    = 7,
-	VIDEO_REGION_VM3_NONSECURE_NP_ID    = 8
+	VIDEO_REGION_VM3_NONSECURE_NP_ID    = 8,
+	VIDEO_REGION_VM0_C2PA_NP_ID         = 9,
+	VIDEO_REGION_VM1_C2PA_NP_ID         = 0xa,
+	VIDEO_REGION_VM2_C2PA_NP_ID         = 0xb,
+	VIDEO_REGION_VM3_C2PA_NP_ID         = 0xc,
 };
 
 int __write_register(struct msm_vidc_core *core, u32 reg, u32 value)
@@ -233,6 +237,8 @@ int msm_vidc_mem_protect_video_regions_v2(struct msm_vidc_core *core)
 			region = VIDEO_REGION_VM0_NONSECURE_NP_ID;
 		else if (cb->region & MSM_VIDC_SECURE_NONPIXEL)
 			region = VIDEO_REGION_VM0_SECURE_NP_ID;
+		else if (cb->region & MSM_VIDC_C2PA_NONPIXEL)
+			region = VIDEO_REGION_VM0_C2PA_NP_ID;
 		else
 			continue;
 
@@ -242,6 +248,12 @@ int msm_vidc_mem_protect_video_regions_v2(struct msm_vidc_core *core)
 		rc = qcom_scm_mem_protect_video_var(region, 0, start, size);
 		if (rc) {
 			d_vpr_e("%s Failed to protect memory(%d)\n", __func__, rc);
+			if (region == VIDEO_REGION_VM0_C2PA_NP_ID) {
+				d_vpr_e("%s: temporarily ignore the error for C2PA_NP_ID\n",
+					__func__);
+				rc = 0;
+				continue;
+			}
 			return rc;
 		}
 

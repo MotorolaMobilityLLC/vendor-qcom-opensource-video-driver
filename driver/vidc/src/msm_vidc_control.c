@@ -935,6 +935,12 @@ static int msm_vidc_allow_secure_session(struct msm_vidc_inst *inst)
 
 	core_lock(core, __func__);
 	list_for_each_entry(i, &core->instances, list) {
+		/*
+		 * do not consider c2pa session as secure session
+		 * even though it will have SECURE_MODE enabled
+		 */
+		if (i->capabilities[C2PA_MODE].value)
+			continue;
 		if (i->capabilities[SECURE_MODE].value)
 			count++;
 	}

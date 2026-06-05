@@ -332,6 +332,7 @@ static struct msm_platform_core_capability core_data_nordau[] = {
 		V4L2_CAP_STREAMING},
 	{SUPPORTS_REQUESTS, 1},
 	{SUPPORTS_FREEZE, 0},
+	{BITSTREAM_COMV, 1},
 	{NUM_VPU, 1},
 	{DYNAMIC_CORE_SWITCH, 1},
 	{MULTI_CORE, 1},
