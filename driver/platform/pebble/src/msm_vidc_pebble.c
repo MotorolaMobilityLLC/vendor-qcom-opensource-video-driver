@@ -313,7 +313,7 @@ static const struct msm_platform_core_capability core_data_pebble[] = {
 	/* max_load is 8192x4320@30fps */
 	/* Concurrency: UHD@30 decode + uhd@30 encode */
 	{MAX_MBPS, 4147200},
-	{MAX_IMAGE_MBPF, 1048576}, /* (16384x16384)/256 */
+	{MAX_IMAGE_MBPF, 4194304},  /* (32768x32768)/256 */
 	{MAX_MBPF_HQ, 8160}, /* ((1920x1088)/256) */
 	{MAX_MBPS_HQ, 244800}, /* ((1920x1088)/256)@30fps */
 	/*
@@ -430,7 +430,7 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 
 	{FRAME_WIDTH, ENC, HEVC, 96, 7680, 1, 1920},
 
-	{FRAME_WIDTH, ENC, HEIC, 128, 16384, 1, 16384},
+	{FRAME_WIDTH, ENC, HEIC, 128, 32768, 1, 32768},
 
 	{LOSSLESS_FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
 
@@ -450,7 +450,7 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 
 	{FRAME_HEIGHT, ENC, HEVC, 96, 7680, 1, 1080},
 
-	{FRAME_HEIGHT, ENC, HEIC, 128, 16384, 1, 16384},
+	{FRAME_HEIGHT, ENC, HEIC, 128, 32768, 1, 32768},
 
 	{LOSSLESS_FRAME_HEIGHT, ENC, CODECS_ALL, 128, 4096, 1, 1080},
 
@@ -509,8 +509,8 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 
 	{MBPF, ENC, HEVC, 36, 129600, 1, 129600},
 
-	/* ((16384x16384)/256) */
-	{MBPF, ENC, HEIC, 36, 1048576, 1, 1048576},
+	/* ((32768x32768)/256) */
+	{MBPF, ENC, HEIC, 36, 4194304, 1, 4194304},
 
 	/* (4 * ((4096 * 2176)/256) */
 	{MBPF, DEC, CODECS_ALL, 36, 139264, 1, 139264},
