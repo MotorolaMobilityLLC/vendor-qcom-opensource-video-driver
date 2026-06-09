@@ -1595,12 +1595,26 @@ static int msm_vidc_decide_quality_mode_iris4(struct msm_vidc_inst *inst)
 	max_hq_mbpf = core->capabilities[MAX_MBPF_HQ].value;;
 	max_hq_mbps = core->capabilities[MAX_MBPS_HQ].value;;
 
-	if (!is_realtime_session(inst)) {
-		if (((inst->capabilities[COMPLEXITY].flags & CAP_FLAG_CLIENT_SET) &&
-			(inst->capabilities[COMPLEXITY].value >= DEFAULT_COMPLEXITY)) ||
-			mbpf <= max_hq_mbpf) {
+	if ((inst->capabilities[COMPLEXITY].flags & CAP_FLAG_CLIENT_SET) &&
+			(inst->capabilities[COMPLEXITY].value >= DEFAULT_COMPLEXITY)) {
+		if ((inst->capabilities[PRIORITY].flags & CAP_FLAG_CLIENT_SET) &&
+				!is_realtime_session(inst)) {
+			/*
+			 * Allow high quality mode for all resolutions
+			 * if client set complexity >= DEFAULT_COMPLEXITY and session
+			 * should be non-realtime (priority)
+			 */
 			mode = MSM_VIDC_MAX_QUALITY_MODE;
+			i_vpr_h(inst, "%s: Setting high quality mode for NRT session\n", __func__);
 			goto decision_done;
+		} else {
+			/*
+			 * Allow high quality mode up to MAX_CPLX_RT_MBPF(S)_HQ
+			 * if client set complexity >= DEFAULT_COMPLEXITY and priority is
+			 * not set
+			 */
+			max_hq_mbpf = core->capabilities[MAX_CPLX_RT_MBPF_HQ].value;
+			max_hq_mbps = core->capabilities[MAX_CPLX_RT_MBPS_HQ].value;
 		}
 	}
 
