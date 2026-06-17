@@ -316,13 +316,6 @@ static const struct msm_platform_core_capability core_data_pebble[] = {
 	{MAX_IMAGE_MBPF, 1048576}, /* (16384x16384)/256 */
 	{MAX_MBPF_HQ, 8160}, /* ((1920x1088)/256) */
 	{MAX_MBPS_HQ, 244800}, /* ((1920x1088)/256)@30fps */
-	/*
-	 * MAX_CPLX_RT_MBPF_HQ and MAX_CPLX_RT_MBPS_HQ cap is set for True 4K@60 (aligned),
-	 * adaptable to 8K later.this will be used when client explicitly requesting quality mode,
-	 * by setting complexity >=DEFAULT_COMPLEXITY
-	 */
-	{MAX_CPLX_RT_MBPF_HQ, 34816}, /* ((4096x2176)/256) */
-	{MAX_CPLX_RT_MBPS_HQ, 2088960}, /* ((4096x2176)/256)@60fps */
 	{MAX_MBPF_B_FRAME, 32640}, /* 3840x2176/256 */
 	{MAX_MBPS_B_FRAME, 979200}, /* 3840x2176/256 MBs@30fps */
 	{MAX_MBPS_ALL_INTRA, 489600}, /* ((1920x1088)/256)@60fps */
@@ -2251,17 +2244,6 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 		V4L2_CID_MPEG_VIDC_HEIF_TILES,
 		HFI_PROP_HEIF_TILES,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
-
-	{HDR_FORMAT, ENC, HEVC,
-		MSM_VIDC_HDR_FMT_NONE,
-		MSM_VIDC_HDR_FMT_VIVID,
-		BIT(MSM_VIDC_HDR_FMT_NONE) |
-		BIT(MSM_VIDC_HDR_FMT_HDR10_PLUS) |
-		BIT(MSM_VIDC_HDR_FMT_VIVID),
-		MSM_VIDC_HDR_FMT_NONE,
-		V4L2_CID_MPEG_VIDC_HDR_FORMAT,
-		HFI_PROP_HDR_FORMAT,
-		CAP_FLAG_INPUT_PORT | CAP_FLAG_MENU},
 };
 
 static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebble[] = {
@@ -2929,11 +2911,6 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 		{LOOKAHEAD_ENCODE_SIZE},
 		msm_vidc_adjust_lookahead_encode_enable,
 		NULL},
-
-	{HDR_FORMAT, ENC, HEVC,
-		{0},
-		NULL,
-		msm_vidc_set_hdr_format},
 
 	{LOOKAHEAD_ENCODE_SIZE, ENC, H264 | HEVC,
 		{0},
