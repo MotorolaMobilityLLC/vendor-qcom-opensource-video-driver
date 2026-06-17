@@ -144,9 +144,7 @@ enum msm_vidc_hdr_format {
 #define MIN_AVC_SLICE_WIDTH                 192
 #define MIN_SLICE_HEIGHT                    128
 #define MAX_BITRATE_BOOST                    25
-#define MAX_BITRATE_BOOST_IRIS4             200
 #define MAX_BITRATE_BOOST_IRIS5             200
-#define DEFAULT_BITRATE_BOOST_IRIS4          25
 #define DEFAULT_BITRATE_BOOST_IRIS5          25
 #define MAX_SUPPORTED_MIN_QUALITY            70
 #define MIN_CHROMA_QP_OFFSET                -12
