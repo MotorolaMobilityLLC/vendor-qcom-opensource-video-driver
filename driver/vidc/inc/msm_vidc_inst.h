@@ -144,6 +144,7 @@ struct msm_vidc_inst {
 	bool                               active;
 	u64                                last_active_time_ns;
 	u64                                initial_time_us;
+	u64                                session_open_time_us;
 	u32                                max_input_data_size;
 	u32                                dpb_list_payload[MAX_DPB_LIST_ARRAY_SIZE];
 	bool                               input_dpb_list_enabled;

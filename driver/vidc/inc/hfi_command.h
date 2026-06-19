@@ -122,6 +122,8 @@ enum hfi_buffer_host_flags {
 	HFI_BUF_HOST_FLAGS_CB_SECURE_BITSTREAM = 0x00000800,
 	HFI_BUF_HOST_FLAGS_CB_SECURE_NON_PIXEL = 0x00001000,
 	HFI_BUF_HOST_FLAGS_CB_NON_SECURE_PIXEL = 0x00002000,
+	// Flag to indicate the last buffer in the batch.
+	HFI_BUF_HOST_FLAG_BATCH_END            = 0x00004000,
 };
 
 enum hfi_buffer_firmware_flags {

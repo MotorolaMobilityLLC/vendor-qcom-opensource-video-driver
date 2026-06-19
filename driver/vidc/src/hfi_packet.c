@@ -339,6 +339,8 @@ int get_hfi_buffer(struct msm_vidc_inst *inst,
 		buf->flags |= HFI_BUF_HOST_FLAG_RELEASE;
 	if (buffer->flags & MSM_VIDC_BUF_FLAG_CODECCONFIG)
 		buf->flags |= HFI_BUF_HOST_FLAG_CODEC_CONFIG;
+	if (buffer->attr & MSM_VIDC_ATTR_BATCH_END)
+		buf->flags |= HFI_BUF_HOST_FLAG_BATCH_END;
 	buf->flags |= get_hfi_region_flag(buffer->region);
 	buf->timestamp = buffer->timestamp;
 

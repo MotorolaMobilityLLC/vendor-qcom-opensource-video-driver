@@ -144,7 +144,9 @@ enum msm_vidc_hdr_format {
 #define MIN_AVC_SLICE_WIDTH                 192
 #define MIN_SLICE_HEIGHT                    128
 #define MAX_BITRATE_BOOST                    25
+#define MAX_BITRATE_BOOST_IRIS4             200
 #define MAX_BITRATE_BOOST_IRIS5             200
+#define DEFAULT_BITRATE_BOOST_IRIS4          25
 #define DEFAULT_BITRATE_BOOST_IRIS5          25
 #define MAX_SUPPORTED_MIN_QUALITY            70
 #define MIN_CHROMA_QP_OFFSET                -12
@@ -363,6 +365,8 @@ enum msm_vidc_hdr_format {
 	CAP(MBPF)                                 \
 	CAP(BATCH_MBPF)                           \
 	CAP(BATCH_FPS)                            \
+	CAP(BATCH_PC_MBPF)                        \
+	CAP(BATCH_PC_FPS)                         \
 	CAP(LOSSLESS_MBPF)                        \
 	CAP(SECURE_MBPF)                          \
 	CAP(FRAME_RATE)                           \
@@ -578,6 +582,8 @@ enum msm_vidc_buffer_attributes {
 	MSM_VIDC_ATTR_DEQUEUED                  = BIT(4),
 	MSM_VIDC_ATTR_BUFFER_DONE               = BIT(5),
 	MSM_VIDC_ATTR_RELEASE_ELIGIBLE          = BIT(6),
+	/* batch end marks the last RAW buffer in a decode batch */
+	MSM_VIDC_ATTR_BATCH_END                 = BIT(7),
 };
 
 enum msm_vidc_buffer_region {
@@ -731,6 +737,7 @@ enum msm_vidc_core_capability_type {
 	DCVS,
 	DECODE_BATCH,
 	DECODE_BATCH_TIMEOUT,
+	DECODE_BATCH_PC,
 	STATS_TIMEOUT_MS,
 	AV_SYNC_WINDOW_SIZE,
 	CLK_FREQ_THRESHOLD,
@@ -971,6 +978,12 @@ struct msm_vidc_decode_batch {
 	bool                   enable;
 	u32                    size;
 	struct delayed_work    work;
+	bool                   batch_ip_enable;
+	bool                   try_suspend;
+	bool                   batch_pc_enable;
+	bool                   batch_pc_evaluated;
+	u64                    pc_suspend_start_ns;
+	u64                    pc_total_time_us;
 };
 
 struct vidc_clock_scaling_data {
@@ -1142,6 +1155,8 @@ struct msm_vidc_buffer {
 	enum msm_vidc_buffer_attributes    attr;
 	void                              *dmabuf;
 	struct sg_table                   *sg_table;
+	/* sg_table_alloc indicates whether sg_table allocated in video driver */
+	bool                               sg_table_alloc;
 	struct dma_buf_attachment         *attach;
 	struct vb2_vmarea_handler          handler;
 	refcount_t                         refcount;

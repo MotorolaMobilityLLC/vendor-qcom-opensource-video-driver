@@ -67,6 +67,7 @@ int venus_hfi_session_set_secure_mode(struct msm_vidc_inst *inst);
 int venus_hfi_session_set_persist_comv(struct msm_vidc_inst *inst);
 int venus_hfi_core_init(struct msm_vidc_core *core);
 int venus_hfi_core_deinit(struct msm_vidc_core *core, bool force);
+int venus_hfi_cmdq_write(struct msm_vidc_core *core, void *pkt);
 int venus_hfi_noc_error_info(struct msm_vidc_core *core);
 int venus_hfi_suspend(struct msm_vidc_core *core);
 int venus_hfi_set_crc(struct msm_vidc_core *core);
@@ -94,5 +95,6 @@ int venus_hfi_set_session_subcache(struct msm_vidc_inst *inst,
 int venus_hfi_release_session_subcache(struct msm_vidc_inst *inst,
 	u32 llcc_ucid, u32 dev_addr);
 u64 venus_hfi_get_subcache_mask(struct msm_vidc_inst *inst);
+u32 msm_vidc_get_hfi_system_subcache_type(u32 llcc_ucid);
 
 #endif // _VENUS_HFI_H_

@@ -5,6 +5,7 @@
  */
 
 #include <linux/delay.h>
+#include <linux/version.h>
 #include <linux/iommu.h>
 #include <linux/string.h>
 #include <linux/workqueue.h>
@@ -2793,7 +2794,7 @@ bool msm_vidc_is_super_buffer(struct msm_vidc_inst *inst)
 	return !!inst->capabilities[SUPER_FRAME].value;
 }
 
-static bool is_single_session(struct msm_vidc_inst *inst)
+bool is_single_session(struct msm_vidc_inst *inst)
 {
 	struct msm_vidc_core *core;
 	u32 count = 0;
@@ -3322,6 +3323,14 @@ int msm_vidc_queue_deferred_buffers(struct msm_vidc_inst *inst, enum msm_vidc_bu
 		return -EINVAL;
 
 	msm_vidc_scale_power(inst, true);
+
+	/*
+	 * Clear batch_ip_enable whenever deferred buffers are queued to FW.
+	 * Input batching will be re-enabled only when FW sends
+	 * HFI_PROP_WAIT_FOR_RAW_BUFFER notification again.
+	 */
+	if (inst->decode_batch.batch_ip_enable)
+		inst->decode_batch.batch_ip_enable = false;
 
 	list_for_each_entry(buf, &buffers->list, list) {
 		if (!(buf->attr & MSM_VIDC_ATTR_DEFERRED))
@@ -4460,8 +4469,12 @@ int msm_vidc_init_instance_caps(struct msm_vidc_core *core)
 	core->dec_codecs_count = dec_codecs_count;
 
 	codecs_count = enc_codecs_count + dec_codecs_count;
+#if (KERNEL_VERSION(7, 0, 0) <= LINUX_VERSION_CODE)
+	core->inst_caps = kvzalloc_objs(struct msm_vidc_inst_capability, codecs_count, GFP_KERNEL);
+#else
 	core->inst_caps = kvcalloc(codecs_count,
 			sizeof(struct msm_vidc_inst_capability), GFP_KERNEL);
+#endif
 	if (!core->inst_caps) {
 		d_vpr_e("%s: failed to alloc memory for instance caps\n", __func__);
 		rc = -ENOMEM;
@@ -5250,10 +5263,21 @@ void msm_vidc_batch_handler(struct work_struct *work)
 		goto exit;
 	}
 
-	i_vpr_h(inst, "%s: queue pending batch buffers\n", __func__);
-	rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_OUTPUT);
+	if (inst->decode_batch.batch_ip_enable && inst->decode_batch.batch_pc_enable) {
+		i_vpr_h(inst, "%s: queue pending input batch buffers\n", __func__);
+		inst->decode_batch.try_suspend = false;
+		rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_INPUT);
+		if (rc) {
+			i_vpr_e(inst, "%s: input batch qbufs failed\n", __func__);
+			msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
+			goto exit;
+		}
+	}
+
+	i_vpr_h(inst, "%s: queue pending output batch buffers\n", __func__);
+	rc = msm_vdec_queue_deferred_output_buffers(inst);
 	if (rc) {
-		i_vpr_e(inst, "%s: batch qbufs failed\n", __func__);
+		i_vpr_e(inst, "%s: output batch qbufs failed\n", __func__);
 		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
 	}
 
@@ -5306,6 +5330,10 @@ int msm_vidc_flush_buffers(struct msm_vidc_inst *inst,
 								    inst, buf->dmabuf);
 							buf->dbuf_get = 0;
 						}
+					}
+					if (is_decode_session(inst) &&
+							is_input_buffer(buf->type)) {
+						buf->flags |= MSM_VIDC_BUF_FLAG_ERROR;
 					}
 					buf->data_size = 0;
 					buf->attr &= ~MSM_VIDC_ATTR_DEFERRED;

@@ -146,9 +146,16 @@ module_entry(
             "driver/variant/iris4/src/msm_vidc_iris4.c",
             "driver/platform/pebble/src/msm_vidc_pebble.c",
         ],
+        "CONFIG_MSM_VIDC_MPAM": [
+            "driver/vidc/src/msm_vidc_mpam.c",
+        ],
     },
     deps = [],
     config_deps = {
+        "CONFIG_MSM_VIDC_MPAM" : [
+            "//soc-repo:%b/drivers/soc/qcom/mpam/mpam",
+            "//soc-repo:%b/drivers/soc/qcom/mpam/mpam_msc",
+        ],
         "CONFIG_MSM_VIDC_SYNX" : [
             "//vendor/qcom/opensource/mm-drivers:mm_drivers_headers",
             "//vendor/qcom/opensource/synx-kernel:synx_headers",
@@ -297,9 +304,16 @@ module_entry(
             "driver/variant/iris4/src/msm_vidc_clock_iris4.c",
             "driver/variant/iris4/src/msm_vidc_iris4.c",
         ],
+        "CONFIG_MSM_VIDC_MPAM": [
+            "driver/vidc/src/msm_vidc_mpam.c",
+        ],
     },
     deps = [],
     config_deps = {
+        "CONFIG_MSM_VIDC_MPAM" : [
+            "//soc-repo:%b/drivers/soc/qcom/mpam/mpam",
+            "//soc-repo:%b/drivers/soc/qcom/mpam/mpam_msc",
+        ],
         "CONFIG_MSM_VIDC_SYNX" : [
             "//vendor/qcom/opensource/mm-drivers:mm_drivers_headers",
             "//vendor/qcom/opensource/synx-kernel:synx_headers",

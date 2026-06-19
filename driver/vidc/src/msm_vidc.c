@@ -718,10 +718,10 @@ int msm_vidc_enum_frameintervals(struct msm_vidc_inst *inst, void *data)
 
 	fival->type = V4L2_FRMIVAL_TYPE_STEPWISE;
 	fival->stepwise.min.numerator = 1;
-	fival->stepwise.min.denominator =
-			min_t(u32, fps, inst->capabilities[FRAME_RATE].max >> 16);
+	fival->stepwise.min.denominator = 1;
 	fival->stepwise.max.numerator = 1;
-	fival->stepwise.max.denominator = 1;
+	fival->stepwise.max.denominator =
+			min_t(u32, fps, inst->capabilities[FRAME_RATE].max >> 16);
 	fival->stepwise.step.numerator = 1;
 	fival->stepwise.step.denominator = (inst->capabilities[FRAME_RATE].max >> 16);
 
@@ -816,6 +816,7 @@ void *msm_vidc_open(struct msm_vidc_core *core, u32 session_type, struct file *f
 	inst->iframe = false;
 	inst->auto_framerate = DEFAULT_FPS << 16;
 	inst->initial_time_us = ktime_get_ns() / 1000;
+	inst->session_open_time_us = inst->initial_time_us;
 	kref_init(&inst->kref);
 	mutex_init(&inst->lock);
 	mutex_init(&inst->ctx_q_lock);
@@ -957,12 +958,21 @@ int msm_vidc_close(struct msm_vidc_inst *inst, struct file *filp)
 {
 	int rc = 0;
 	struct msm_vidc_core *core;
+	u64 session_time_us = 0;
 
 	core = inst->core;
 
 	i_vpr_h(inst, "%s()\n", __func__);
 	client_lock(inst, __func__);
 	inst_lock(inst, __func__);
+	/* print total batch PC time saved and total session time (only when perf log is enabled) */
+	if (is_decode_session(inst) && inst->decode_batch.pc_total_time_us) {
+		session_time_us = div_u64(ktime_get_ns(), 1000) - inst->session_open_time_us;
+		i_vpr_p(inst,
+			"%s: batch pc total suspend time: %llu ms, total session time: %llu ms\n",
+			__func__, div_u64(inst->decode_batch.pc_total_time_us, 1000),
+			div_u64(session_time_us, 1000));
+	}
 	/* print final stats */
 	msm_vidc_print_stats(inst);
 	/* print internal buffer memory usage stats */

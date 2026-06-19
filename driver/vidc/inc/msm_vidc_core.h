@@ -7,6 +7,8 @@
 #ifndef _MSM_VIDC_CORE_H_
 #define _MSM_VIDC_CORE_H_
 
+#include <linux/completion.h>
+#include <linux/workqueue.h>
 #include <media/v4l2-device.h>
 
 #include "msm_vidc_internal.h"
@@ -15,6 +17,8 @@
 #include "msm_vidc_hw_virt.h"
 
 #define MAX_EVENTS   30
+
+extern struct msm_vidc_core *g_core;
 
 #define call_venus_op(d, op, ...)			\
 	(((d) && (d)->venus_ops && (d)->venus_ops->op) ? \
@@ -73,9 +77,25 @@ struct msm_vidc_core_power {
 	u64 bw_llcc;
 };
 
+enum msm_vidc_mpam_action {
+	/* No pending MPAM runtime update action. */
+	MSM_VIDC_MPAM_ACTION_NONE = 0,
+	/* PRE records increase so POST sends FW update after MPAM expands SLC. */
+	MSM_VIDC_MPAM_ACTION_INCREASE,
+};
+
 enum msm_vidc_hw_version {
 	MSM_VIDC_HW_VERSION_V1 = 1, // chipset versions v1
 	MSM_VIDC_HW_VERSION_V2 = 2, // chipset versions v2
+};
+
+struct msm_vidc_mpam {
+	void                      *msc;
+	bool                       pre_waiting;
+	u32                        wait_pkt_id;
+	struct completion          pre_done;
+	bool                       registered;
+	enum msm_vidc_mpam_action action;
 };
 
 struct msm_vidc_core {
@@ -151,6 +171,7 @@ struct msm_vidc_core {
 	enum msm_vidc_hw_version               hw_version;
 	int                                    cb_count;
 	u32                                    session_id;
+	struct msm_vidc_mpam                   mpam;
 };
 
 #endif // _MSM_VIDC_CORE_H_

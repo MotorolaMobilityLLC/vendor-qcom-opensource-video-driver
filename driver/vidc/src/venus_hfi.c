@@ -83,6 +83,23 @@ static bool __validate_instance(struct msm_vidc_core *core,
 	return valid;
 }
 
+static bool __has_slice_decode_session(struct msm_vidc_core *core)
+{
+	struct msm_vidc_inst *inst;
+
+	/* Verify core lock is held */
+	if (__strict_check(core, __func__))
+		return false;
+
+	list_for_each_entry(inst, &core->instances, list) {
+		if (is_decode_session(inst) && is_slice_decode_enabled(inst)) {
+			i_vpr_h(inst, "%s: found slice decode session\n", __func__);
+			return true;
+		}
+	}
+	return false;
+}
+
 static void __schedule_power_collapse_work(struct msm_vidc_core *core)
 {
 	if (!core->capabilities[SW_PC].value) {
@@ -186,6 +203,11 @@ static int __cmdq_write(struct msm_vidc_core *core, void *pkt)
 		__schedule_power_collapse_work(core);
 
 	return rc;
+}
+
+int venus_hfi_cmdq_write(struct msm_vidc_core *core, void *pkt)
+{
+	return __cmdq_write(core, pkt);
 }
 
 static int __cmdq_write_intr(struct msm_vidc_core *core, void *pkt, bool allow_intr)
@@ -307,7 +329,7 @@ skip_power_off:
 	return -EAGAIN;
 }
 
-static u32 __get_hfi_system_subcache_type(u32 llcc_ucid)
+u32 msm_vidc_get_hfi_system_subcache_type(u32 llcc_ucid)
 {
 	u32 subcache_type = HFI_BUF_SUBCACHE_NONE;
 
@@ -392,7 +414,7 @@ static int __release_system_subcaches(struct msm_vidc_core *core)
 			continue;
 
 		buf.index = sinfo->subcache->slice_id;
-		buf.u.subtype = __get_hfi_system_subcache_type(sinfo->llcc_ucid);
+		buf.u.subtype = msm_vidc_get_hfi_system_subcache_type(sinfo->llcc_ucid);
 		buf.buffer_size = sinfo->subcache->slice_size;
 
 		d_vpr_h("%s: release subcache %s ucid %d scid %u type %d level %d\n",
@@ -422,26 +444,18 @@ static int __release_system_subcaches(struct msm_vidc_core *core)
 	return 0;
 }
 
-static int __set_system_subcaches(struct msm_vidc_core *core)
+static int __build_and_send_subcache_packets(struct msm_vidc_core *core,
+					     u32 pkt_flags)
 {
 	int rc = 0;
 	struct subcache_info *sinfo;
 	struct hfi_buffer buf;
-
-	if (msm_vidc_syscache_disable ||
-		!is_sys_cache_present(core)) {
-		return 0;
-	}
-
-	if (core->resource->subcache_set.set_to_fw) {
-		d_vpr_h("Subcaches already set to Venus\n");
-		return 0;
-	}
+	int sent_count = 0;
 
 	rc = hfi_create_header(core->packet, core->packet_size,
 		0, core->header_id++);
 	if (rc)
-		goto err_fail_set_subacaches;
+		return rc;
 
 	memset(&buf, 0, sizeof(struct hfi_buffer));
 	buf.type = HFI_BUFFER_SUBCACHE;
@@ -462,33 +476,50 @@ static int __set_system_subcaches(struct msm_vidc_core *core)
 
 		buf.index = sinfo->subcache->slice_id;
 		buf.buffer_size = sinfo->subcache->slice_size;
-		buf.u.subtype = __get_hfi_system_subcache_type(sinfo->llcc_ucid);
+		buf.u.subtype = msm_vidc_get_hfi_system_subcache_type(sinfo->llcc_ucid);
 
 		rc = hfi_create_packet(core->packet,
 			core->packet_size,
 			HFI_CMD_BUFFER,
-			HFI_BUF_HOST_FLAG_NONE,
+			pkt_flags,
 			HFI_PAYLOAD_STRUCTURE,
 			HFI_PORT_NONE,
 			core->packet_id++,
 			&buf,
 			sizeof(buf));
 		if (rc)
-			goto err_fail_set_subacaches;
+			return rc;
+		sent_count++;
 	}
 
-	/* Set resource to Venus for activated subcaches */
 	rc = __cmdq_write(core, core->packet);
 	if (rc)
-		goto err_fail_set_subacaches;
+		return rc;
+
+	return sent_count;
+}
+
+static int __set_system_subcaches(struct msm_vidc_core *core)
+{
+	int rc;
+
+	if (msm_vidc_syscache_disable ||
+		!is_sys_cache_present(core))
+		return 0;
+
+	if (core->resource->subcache_set.set_to_fw) {
+		d_vpr_h("Subcaches already set to Venus\n");
+		return 0;
+	}
+
+	rc = __build_and_send_subcache_packets(core, HFI_BUF_HOST_FLAG_NONE);
+	if (rc < 0) {
+		call_res_op(core, llcc, core, false);
+		return rc;
+	}
 
 	core->resource->subcache_set.set_to_fw = true;
-
 	return 0;
-
-err_fail_set_subacaches:
-	call_res_op(core, llcc, core, false);
-	return rc;
 }
 
 struct subcache_info *get_session_level_subcache(struct msm_vidc_core *core, u32 llcc_type)
@@ -713,6 +744,9 @@ err_tzbsp_suspend:
 int __resume(struct msm_vidc_core *core)
 {
 	int rc = 0;
+	bool resumed = false;
+	struct msm_vidc_inst *inst = NULL;
+	u64 now_ns = 0;
 
 	if (is_core_sub_state(core, CORE_SUBSTATE_POWER_ENABLE)) {
 		goto exit;
@@ -733,6 +767,7 @@ int __resume(struct msm_vidc_core *core)
 	 * add new resume code above this.
 	 */
 	if (core->full_virtualization_data.virtualization_en) {
+		__schedule_power_collapse_work(core);
 		rc = virtio_video_msm_cmd_resume_gvm_session(
 			core->capabilities[NUM_VPU].value, 0);
 		if (!rc) {
@@ -797,8 +832,28 @@ int __resume(struct msm_vidc_core *core)
 		rc = 0;
 	}
 
+	resumed = true;
 	d_vpr_h("Resumed from power collapse\n");
 exit:
+	/*
+	 * Accumulate batch PC suspend time for any decode instance that was
+	 * suspended. Only do this when we actually resumed (not when HW was
+	 * already on), so that core lock is guaranteed held by the caller
+	 * (verified by __strict_check above) and the iteration is safe.
+	 */
+	if (!rc && resumed && (msm_vidc_debug & VIDC_PERF)) {
+		now_ns = ktime_get_ns();
+		list_for_each_entry(inst, &core->instances, list) {
+			if (!is_decode_session(inst))
+				continue;
+			if (!inst->decode_batch.pc_suspend_start_ns)
+				continue;
+			inst->decode_batch.pc_total_time_us +=
+				div_u64(now_ns - inst->decode_batch.pc_suspend_start_ns,
+					1000);
+			inst->decode_batch.pc_suspend_start_ns = 0;
+		}
+	}
 	/* Don't reset skip_pc_count for SYS_PC_PREP cmd */
 	//if (core->last_packet_type != HFI_CMD_SYS_PC_PREP)
 	//	core->skip_pc_count = 0;
@@ -1072,6 +1127,21 @@ void venus_hfi_pm_work_handler(struct work_struct *work)
 		__schedule_power_collapse_work(core);
 		break;
 	case -EAGAIN:
+		/*
+		 * If a slice decode session is active, firmware may be blocked
+		 * waiting for more slices (EOP not received by FW). In this
+		 * case WFI/IDLE status bits will not be set, causing PC to fail
+		 * repeatedly. Skip PC gracefully and reschedule instead of
+		 * counting it as a failure, to avoid force deinit after
+		 * VIDC_MAX_PC_SKIP_COUNT retries.
+		 */
+		if (__has_slice_decode_session(core)) {
+			core->skip_pc_count = 0;
+			d_vpr_h("%s: skip PC, slice decode session active\n",
+					__func__);
+			__schedule_power_collapse_work(core);
+			break;
+		}
 		core->skip_pc_count++;
 		d_vpr_e("%s: retry power collapse (count %d)\n",
 			__func__, core->skip_pc_count);
@@ -1549,12 +1619,11 @@ int venus_hfi_session_open_locked(struct msm_vidc_inst *inst)
 	struct msm_vidc_core *core = inst->core;
 
 	if (core->full_virtualization_data.virtualization_en) {
+		__resume(core);
 		rc = virtio_video_msm_cmd_open_gvm_session(&inst->device_id,
 			&inst->session_id);
-		if (!rc) {
-			__resume(core);
+		if (!rc)
 			call_venus_op(core, enable_intr, core);
-		}
 
 		return rc;
 	}

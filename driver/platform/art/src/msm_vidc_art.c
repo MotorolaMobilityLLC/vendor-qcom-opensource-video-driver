@@ -107,6 +107,7 @@ static const struct msm_platform_core_capability core_data_art[] = {
 	{DCVS, 1},
 	{DECODE_BATCH, 1},
 	{DECODE_BATCH_TIMEOUT, 200},
+	{DECODE_BATCH_PC, 1},
 	{STATS_TIMEOUT_MS, 2000},
 	{AV_SYNC_WINDOW_SIZE, 40},
 	{NON_FATAL_FAULTS, 1},
@@ -298,6 +299,12 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 
 	/* (4096 * 2304) / 256 */
 	{BATCH_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 1, 120, 1, 120},
+
+	/* max mbpf for batch power collapse: (1920 * 1088) / 256 = 1080p */
+	{BATCH_PC_MBPF, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 64, 8160, 1, 8160},
+
+	/* max fps for batch power collapse */
+	{BATCH_PC_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 1, 45, 1, 45},
 
 	{SECURE_MBPF, ENC | DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 64, 36864, 1, 36864},
 
@@ -4530,6 +4537,7 @@ static const struct msm_vidc_platform_data art_data = {
 	.fwname = "vpu50_2v.mbn",
 	.pas_id = 9,
 	.supports_mmrm = 1,
+	.mpam_notifier = 1,
 
 	/* caps related resorces */
 	.core_data = core_data_art,

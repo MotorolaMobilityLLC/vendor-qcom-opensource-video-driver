@@ -734,6 +734,7 @@ int msm_vidc_session_command(struct msm_vidc_inst *inst,
 			      u32 payload_size,
 			      const char *func);
 void msm_vidc_allow_dcvs(struct msm_vidc_inst *inst);
+bool is_single_session(struct msm_vidc_inst *inst);
 bool msm_vidc_allow_decode_batch(struct msm_vidc_inst *inst);
 int msm_vidc_check_session_supported(struct msm_vidc_inst *inst);
 int msm_vidc_check_core_mbps(struct msm_vidc_inst *inst);
@@ -789,4 +790,3 @@ int msm_vidc_dqbuf_cache_operation(struct msm_vidc_inst *inst,
 	struct msm_vidc_buffer *buf);
 
 #endif // _MSM_VIDC_DRIVER_H_
-

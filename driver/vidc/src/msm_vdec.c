@@ -24,7 +24,6 @@
 
 /* TODO: update based on clips */
 #define MAX_DEC_BATCH_SIZE 6
-#define SKIP_BATCH_WINDOW 100
 
 static const u32 msm_vdec_internal_buffer_type[] = {
 	MSM_VIDC_BUF_BIN,
@@ -1625,7 +1624,8 @@ static int msm_vdec_read_input_subcr_params(struct msm_vidc_inst *inst)
 	 * ignore the thumbnail min count check for VP9 and interlace cases
 	 */
 	if (is_thumbnail_session(inst) && inst->codec != MSM_VIDC_VP9 &&
-	    !(inst->capabilities[CODED_FRAMES].value && CODED_FRAMES_INTERLACE)) {
+	    !(inst->capabilities[CODED_FRAMES].value && CODED_FRAMES_INTERLACE) &&
+		!is_multi_view_session(inst)) {
 		if (inst->buffers.output.min_count != 1) {
 			i_vpr_e(inst, "%s: invalid min count %d in thumbnail case\n",
 				__func__, inst->buffers.output.min_count);
@@ -1975,6 +1975,37 @@ static int msm_vdec_subscribe_output_port_settings_change(struct msm_vidc_inst *
 	return rc;
 }
 
+static int msm_vdec_set_wait_for_raw_buffer_enable(struct msm_vidc_inst *inst)
+{
+	struct msm_vidc_core *core = inst->core;
+	int rc = 0;
+	u32 enable = 1;
+
+	if (!inst->decode_batch.enable)
+		return 0;
+
+	if (!core->capabilities[DECODE_BATCH_PC].value)
+		return 0;
+
+	i_vpr_h(inst, "%s: enabling HFI_PROP_WAIT_FOR_RAW_BUFFER_ENABLE\n", __func__);
+
+	/* enable firmware notification when no free RAW buffers are available */
+	rc = venus_hfi_session_property(inst,
+			HFI_PROP_WAIT_FOR_RAW_BUFFER_ENABLE,
+			HFI_HOST_FLAGS_NONE,
+			HFI_PORT_RAW,
+			HFI_PAYLOAD_U32,
+			&enable,
+			sizeof(u32));
+	if (rc) {
+		i_vpr_e(inst, "%s: set HFI_PROP_WAIT_FOR_RAW_BUFFER_ENABLE failed\n",
+			__func__);
+		return rc;
+	}
+
+	return rc;
+}
+
 int msm_vdec_streamon_output(struct msm_vidc_inst *inst)
 {
 	int rc = 0;
@@ -2021,6 +2052,10 @@ int msm_vdec_streamon_output(struct msm_vidc_inst *inst)
 	}
 
 	rc = msm_vdec_subscribe_property(inst, OUTPUT_PORT);
+	if (rc)
+		goto error;
+
+	rc = msm_vdec_set_wait_for_raw_buffer_enable(inst);
 	if (rc)
 		goto error;
 
@@ -2081,44 +2116,31 @@ static inline enum msm_vidc_allow msm_vdec_allow_queue_deferred_buffers(
 	return MSM_VIDC_ALLOW;
 }
 
-static int msm_vdec_qbuf_batch(struct msm_vidc_inst *inst,
-	struct vb2_buffer *vb2)
+static void msm_vdec_batching_try_suspend(struct msm_vidc_inst *inst)
 {
-	struct msm_vidc_buffer *buf = NULL;
-	enum msm_vidc_allow allow;
-	int rc;
+	int rc = 0;
 
-	if (!inst->decode_batch.size) {
-		d_vpr_e("%s: invalid params\n", __func__);
-		return -EINVAL;
+	if (!inst->decode_batch.try_suspend || !inst->decode_batch.batch_pc_enable)
+		return;
+
+	/* skip suspend if another session has opened since batch PC was enabled */
+	if (!is_single_session(inst)) {
+		i_vpr_l(inst, "%s: skip suspend, not a single session\n", __func__);
+		inst->decode_batch.try_suspend = false;
+		return;
 	}
 
-	buf = msm_vidc_get_driver_buf(inst, vb2);
-	if (!buf)
-		return -EINVAL;
-
-	if (is_state(inst, MSM_VIDC_OPEN) ||
-		is_state(inst, MSM_VIDC_INPUT_STREAMING)) {
-		print_vidc_buffer(VIDC_LOW, "low ", "qbuf deferred", inst, buf);
-		return 0;
+	i_vpr_l(inst, "%s: suspending HW after output buf queued\n", __func__);
+	core_lock(inst->core, __func__);
+	rc = msm_vidc_suspend(inst->core);
+	core_unlock(inst->core, __func__);
+	if (!rc) {
+		inst->decode_batch.try_suspend = false;
+		if (msm_vidc_debug & VIDC_PERF)
+			inst->decode_batch.pc_suspend_start_ns = ktime_get_ns();
+	} else {
+		i_vpr_h(inst, "%s: retry suspend\n", __func__);
 	}
-
-	allow = msm_vdec_allow_queue_deferred_buffers(inst);
-	if (allow == MSM_VIDC_DISALLOW) {
-		i_vpr_e(inst, "%s: queue deferred buffers not allowed\n", __func__);
-		return -EINVAL;
-	} else if (allow == MSM_VIDC_DEFER) {
-		print_vidc_buffer(VIDC_LOW, "low ", "batch-qbuf deferred", inst, buf);
-		schedule_batch_work(inst);
-		return 0;
-	}
-
-	cancel_batch_work(inst);
-	rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_OUTPUT);
-	if (rc)
-		return rc;
-
-	return rc;
 }
 
 static int msm_vdec_release_eligible_buffers(struct msm_vidc_inst *inst)
@@ -2223,6 +2245,206 @@ static int msm_vdec_release_nonref_buffers(struct msm_vidc_inst *inst)
 	return rc;
 }
 
+static bool msm_vdec_allow_batch_pc(struct msm_vidc_inst *inst)
+{
+	int fps, mbpf;
+	bool allow = false;
+	struct msm_vidc_core *core = inst->core;
+
+	if (!inst->decode_batch.enable)
+		return allow;
+
+	if (!core->capabilities[DECODE_BATCH_PC].value)
+		return allow;
+
+	if (!is_single_session(inst)) {
+		i_vpr_h(inst, "%s: not a single session, batch pc disabled\n", __func__);
+		return allow;
+	}
+
+	/*
+	 * Take the maximum of all rate sources to get the effective
+	 * decode rate. If any rate exceeds BATCH_PC_FPS threshold, disable
+	 * BATCH_END marking to avoid power collapse at high frame rates.
+	 */
+	fps = max(msm_vidc_get_frame_rate(inst),
+		  msm_vidc_get_operating_rate(inst));
+	fps = max(fps, msm_vidc_get_timestamp_rate(inst));
+	fps = max(fps, msm_vidc_get_input_rate(inst));
+
+	allow = fps <= inst->capabilities[BATCH_PC_FPS].value;
+	if (!allow) {
+		i_vpr_h(inst, "%s: fps %d > max %lld, batch pc disabled\n",
+			__func__, fps, inst->capabilities[BATCH_PC_FPS].value);
+		goto exit;
+	}
+
+	mbpf = msm_vidc_get_mbs_per_frame(inst);
+	allow = mbpf <= inst->capabilities[BATCH_PC_MBPF].value;
+	if (!allow) {
+		i_vpr_h(inst, "%s: mbpf %d > max %lld, batch pc disabled\n",
+			__func__, mbpf, inst->capabilities[BATCH_PC_MBPF].value);
+		goto exit;
+	}
+
+exit:
+	i_vpr_h(inst, "%s: batch pc: %s (fps %d, mbpf %d)\n",
+		__func__, allow ? "enabled" : "disabled", fps, mbpf);
+	return allow;
+}
+
+int msm_vdec_queue_deferred_output_buffers(struct msm_vidc_inst *inst)
+{
+	struct msm_vidc_buffers *buffers;
+	struct msm_vidc_buffer *buf, *last_buf = NULL;
+	int rc = 0;
+
+	buffers = msm_vidc_get_buffers(inst, MSM_VIDC_BUF_OUTPUT, __func__);
+	if (!buffers)
+		return -EINVAL;
+
+	/*
+	 * Evaluate once whether BATCH_END marking should be enabled, after
+	 * SKIP_BATCH_WINDOW input buffers have been queued to firmware.
+	 * buffer_counter is incremented per input buffer, and in the batch
+	 * path it jumps by batch_size at a time, so use '>' instead of '=='
+	 * to avoid missing the threshold. The batch_pc_evaluated flag ensures
+	 * this is only done once per session.
+	 */
+	if (!inst->decode_batch.batch_pc_evaluated &&
+	    inst->power.buffer_counter > SKIP_BATCH_WINDOW) {
+		inst->decode_batch.batch_pc_enable =
+			msm_vdec_allow_batch_pc(inst);
+		inst->decode_batch.batch_pc_evaluated = true;
+	}
+
+	if (inst->decode_batch.batch_pc_enable) {
+		/*
+		 * Mark the last deferred output buffer with BATCH_END attr so
+		 * firmware knows this is the last RAW buffer in the batch and
+		 * can notify host via HFI_PROP_WAIT_FOR_RAW_BUFFER when no
+		 * free RAW buffers remain.
+		 */
+		list_for_each_entry(buf, &buffers->list, list) {
+			if (buf->attr & MSM_VIDC_ATTR_DEFERRED)
+				last_buf = buf;
+		}
+		if (last_buf) {
+			last_buf->attr |= MSM_VIDC_ATTR_BATCH_END;
+			i_vpr_h(inst, "%s: set BATCH_END attr on buf idx %d fd %d addr %#llx\n",
+				__func__, last_buf->index, last_buf->fd,
+				last_buf->device_addr);
+		}
+	}
+
+	rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_OUTPUT);
+
+	/* clear BATCH_END attr after queuing */
+	if (last_buf)
+		last_buf->attr &= ~MSM_VIDC_ATTR_BATCH_END;
+
+	return rc;
+}
+
+static int msm_vdec_qbuf_batch_input_defer(struct msm_vidc_inst *inst,
+	struct vb2_buffer *vb2)
+{
+	struct msm_vidc_buffer *buf = NULL;
+	struct msm_vidc_buffers *buffers;
+
+	buf = msm_vidc_get_driver_buf(inst, vb2);
+	if (!buf)
+		return -EINVAL;
+
+	/*
+	 * Move the buffer to the tail of buffers->list to maintain FIFO order.
+	 * msm_vidc_queue_deferred_buffers() iterates buffers->list in list
+	 * order. The pre-allocated list is in index order, not arrival order.
+	 * By moving each deferred buffer to the tail as it arrives, we ensure
+	 * deferred input buffers are queued to firmware in the exact order the
+	 * client submitted them, preventing corruption due to out-of-order
+	 * bitstream delivery.
+	 */
+	buffers = msm_vidc_get_buffers(inst, MSM_VIDC_BUF_INPUT, __func__);
+	if (buffers)
+		list_move_tail(&buf->list, &buffers->list);
+
+	print_vidc_buffer(VIDC_LOW, "low ", "batch-input deferred", inst, buf);
+
+	return 0;
+}
+
+static int msm_vdec_qbuf_batch_output(struct msm_vidc_inst *inst,
+	struct vb2_buffer *vb2)
+{
+	struct msm_vidc_buffer *buf = NULL;
+	enum msm_vidc_allow allow;
+	int rc = 0;
+
+	if (!inst->decode_batch.size) {
+		d_vpr_e("%s: invalid params\n", __func__);
+		return -EINVAL;
+	}
+
+	buf = msm_vidc_get_driver_buf(inst, vb2);
+	if (!buf)
+		return -EINVAL;
+
+	if (is_state(inst, MSM_VIDC_OPEN) ||
+			is_state(inst, MSM_VIDC_INPUT_STREAMING)) {
+		print_vidc_buffer(VIDC_LOW, "low ", "qbuf deferred", inst, buf);
+		return 0;
+	}
+
+	allow = msm_vdec_allow_queue_deferred_buffers(inst);
+	if (allow == MSM_VIDC_DISALLOW) {
+		i_vpr_e(inst, "%s: queue deferred buffers not allowed\n", __func__);
+		return -EINVAL;
+	} else if (allow == MSM_VIDC_DEFER) {
+		print_vidc_buffer(VIDC_LOW, "low ", "batch-qbuf deferred", inst, buf);
+		/*
+		 * Trigger deferred power collapse on the first output buffer
+		 * queued after HFI_PROP_WAIT_FOR_RAW_BUFFER notification.
+		 * This suspends HW after the client has started providing
+		 * new RAW buffers, rather than immediately on FW notification.
+		 */
+		msm_vdec_batching_try_suspend(inst);
+		schedule_batch_work(inst);
+		return 0;
+	}
+
+	cancel_batch_work(inst);
+
+	/*
+	 * Batch is full and buffers are about to be queued to FW — HW will
+	 * be active, so a deferred power collapse is no longer applicable.
+	 * Clear try_suspend without triggering suspend.
+	 */
+	if (inst->decode_batch.try_suspend) {
+		i_vpr_h(inst, "%s: clearing try_suspend, HW active after batch queue\n",
+			__func__);
+		inst->decode_batch.try_suspend = false;
+	}
+
+	/*
+	 * When output batch is ready and batch_ip_enable is set, queue deferred
+	 * input buffers first (same order as msm_vidc_batch_handler), then output.
+	 * This prevents deferred input buffers from getting stuck when the output
+	 * batch triggers the queue path directly (bypassing the batch handler).
+	 */
+	if (inst->decode_batch.batch_ip_enable) {
+		rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_INPUT);
+		if (rc)
+			return rc;
+	}
+
+	rc = msm_vdec_queue_deferred_output_buffers(inst);
+	if (rc)
+		return rc;
+
+	return rc;
+}
+
 int msm_vdec_qbuf(struct msm_vidc_inst *inst, struct vb2_buffer *vb2)
 {
 	int rc = 0;
@@ -2238,7 +2460,10 @@ int msm_vdec_qbuf(struct msm_vidc_inst *inst, struct vb2_buffer *vb2)
 
 	/* batch decoder output & meta buffer only */
 	if (inst->decode_batch.enable && vb2->type == OUTPUT_MPLANE)
-		rc = msm_vdec_qbuf_batch(inst, vb2);
+		rc = msm_vdec_qbuf_batch_output(inst, vb2);
+	else if (inst->decode_batch.batch_ip_enable &&
+			 inst->decode_batch.batch_pc_enable && vb2->type == INPUT_MPLANE)
+		rc = msm_vdec_qbuf_batch_input_defer(inst, vb2);
 	else
 		rc = msm_vidc_queue_buffer_single(inst, vb2);
 	if (rc)
@@ -2249,8 +2474,11 @@ int msm_vdec_qbuf(struct msm_vidc_inst *inst, struct vb2_buffer *vb2)
 	 * driver needs to hold at least MAX_BPB_COUNT of read only
 	 * buffers. So call msm_vdec_release_nonref_buffers() to handle
 	 * the same.
+	 * check CORE_SUBSTATE_POWER_ENABLE because core maybe power collapsed
+	 * in msm_vdec_qbuf_batch_outputs()
 	 */
-	if (vb2->type == OUTPUT_MPLANE) {
+	if (vb2->type == OUTPUT_MPLANE &&
+			is_core_sub_state(inst->core, CORE_SUBSTATE_POWER_ENABLE)) {
 		if (inst->input_dpb_list_enabled)
 			rc = msm_vdec_release_eligible_buffers(inst);
 		else if (inst->output_dpb_list_enabled)
@@ -2303,6 +2531,14 @@ static int msm_vdec_alloc_and_queue_additional_dpb_buffers(struct msm_vidc_inst 
 	return 0;
 }
 
+void msm_vidc_reset_decode_batch_pc(struct msm_vidc_inst *inst)
+{
+	inst->decode_batch.batch_ip_enable = false;
+	inst->decode_batch.try_suspend = false;
+	inst->decode_batch.batch_pc_enable = false;
+	inst->decode_batch.batch_pc_evaluated = false;
+}
+
 int msm_vdec_stop_cmd(struct msm_vidc_inst *inst)
 {
 	int rc = 0;
@@ -2311,6 +2547,8 @@ int msm_vdec_stop_cmd(struct msm_vidc_inst *inst)
 	rc = msm_vidc_process_drain(inst);
 	if (rc)
 		return rc;
+
+	msm_vidc_reset_decode_batch_pc(inst);
 
 	return rc;
 }
@@ -2333,6 +2571,7 @@ int msm_vdec_start_cmd(struct msm_vidc_inst *inst)
 
 	/* tune power features */
 	inst->decode_batch.enable = msm_vidc_allow_decode_batch(inst);
+	msm_vidc_reset_decode_batch_pc(inst);
 	msm_vidc_allow_dcvs(inst);
 	msm_vidc_power_data_reset(inst);
 
@@ -2364,7 +2603,12 @@ int msm_vdec_start_cmd(struct msm_vidc_inst *inst)
 	if (rc)
 		return rc;
 
-	/* queue pending deferred buffers */
+	/* queue pending I/P deferred buffers */
+	rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_INPUT);
+	if (rc)
+		return rc;
+
+	/* queue pending O/P deferred buffers */
 	rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_OUTPUT);
 	if (rc)
 		return rc;

@@ -259,6 +259,7 @@ struct msm_vidc_platform_data {
 	const char *fwname;
 	u32 pas_id;
 	bool supports_mmrm;
+	bool mpam_notifier;
 	const struct msm_platform_core_capability *core_data;
 	u32 core_data_size;
 	const struct msm_platform_core_capability *sku_core_data;
@@ -360,6 +361,11 @@ static inline bool is_sys_cache_present(struct msm_vidc_core *core)
 static inline bool is_mmrm_supported(struct msm_vidc_core *core)
 {
 	return !!core->platform->data.supports_mmrm;
+}
+
+static inline bool is_mpam_notifier_supported(struct msm_vidc_core *core)
+{
+	return !!core->platform->data.mpam_notifier;
 }
 
 static inline bool is_crc_enabled(struct msm_vidc_core *core)

@@ -599,7 +599,8 @@ enum hfi_picture_type {
 	HFI_PICTURE_BLA = 0x00000020,
 	HFI_PICTURE_NOSHOW = 0x00000040,
 	HFI_PICTURE_NEW = 0x00000080,
-	HFI_PICTURE_SEF = 0x00000100,
+	HFI_PICTURE_END = 0x00000100,
+	HFI_PICTURE_SEF = 0x00000200,
 };
 
 #define HFI_PROP_PICTURE_TYPE                                   0x03000162
@@ -814,6 +815,10 @@ enum hfi_hdr_format {
 	HFI_HDR_FMT_VIVID           = 0x2,
 };
 #define HFI_PROP_HDR_FORMAT                                     0x030001CD
+
+#define HFI_PROP_WAIT_FOR_RAW_BUFFER_ENABLE                     0x030001CE
+
+#define HFI_PROP_WAIT_FOR_RAW_BUFFER                            0x030001CF
 
 #define HFI_PROP_END                                            0x03FFFFFF
 

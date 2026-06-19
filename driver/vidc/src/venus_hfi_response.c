@@ -453,6 +453,96 @@ unlock:
 	return 0;
 }
 
+static int handle_system_subcache_ack(struct msm_vidc_core *core,
+				      struct hfi_packet *pkt)
+{
+	struct hfi_buffer *hfi_buffer;
+	bool success = !!(pkt->flags & HFI_FW_FLAGS_SUCCESS);
+	bool complete_pre = false;
+
+	if (!core)
+		return 0;
+
+	/* FW returns a structured hfi_buffer payload for subcache ACK. */
+	if (pkt->payload_info != HFI_PAYLOAD_STRUCTURE) {
+		d_vpr_e("%s: unexpected subcache ACK payload %#x pkt id %u\n",
+			__func__, pkt->payload_info, pkt->packet_id);
+		return 0;
+	}
+
+	if (pkt->size < sizeof(struct hfi_packet) + sizeof(struct hfi_buffer)) {
+		d_vpr_e("%s: invalid subcache ACK size %u pkt id %u\n",
+			__func__, pkt->size, pkt->packet_id);
+		return 0;
+	}
+
+	hfi_buffer = (struct hfi_buffer *)((u8 *)pkt + sizeof(struct hfi_packet));
+	if (hfi_buffer->type != HFI_BUFFER_SUBCACHE) {
+		d_vpr_e("%s: unexpected buffer type %#x for packet %#x\n",
+			__func__, hfi_buffer->type, pkt->type);
+		return 0;
+	}
+
+	if (!success)
+		d_vpr_e("%s: subcache ack failed flags %#x\n",
+			__func__, pkt->flags);
+
+	/*
+	 * ACK only releases the PRE wait. Local slice_size follows MPAM POST,
+	 * because FW ACK does not decide whether the SLC gear switch completed.
+	 */
+	core_lock(core, __func__);
+	if (core->mpam.pre_waiting) {
+		if (pkt->packet_id != core->mpam.wait_pkt_id) {
+			d_vpr_e("%s: subcache ACK pkt id mismatch got %u expected %u\n",
+				__func__, pkt->packet_id, core->mpam.wait_pkt_id);
+			core->mpam.action = MSM_VIDC_MPAM_ACTION_NONE;
+			goto unlock;
+		}
+		if (success) {
+			d_vpr_h("%s: subcache ACK received for wait pkt %u payload %#x\n",
+				__func__, core->mpam.wait_pkt_id, pkt->payload_info);
+		} else {
+			core->mpam.action = MSM_VIDC_MPAM_ACTION_NONE;
+		}
+		core->mpam.pre_waiting = false;
+		core->mpam.wait_pkt_id = 0;
+		complete_pre = true;
+	} else {
+		d_vpr_e("%s: unexpected subcache ACK pkt id %u without PRE wait\n",
+			__func__, pkt->packet_id);
+	}
+unlock:
+	core_unlock(core, __func__);
+
+	if (complete_pre) {
+		if (success)
+			d_vpr_h("%s: PRE wait complete by subcache ACK\n", __func__);
+		else
+			d_vpr_h("%s: PRE wait complete by subcache NACK\n", __func__);
+		complete(&core->mpam.pre_done);
+	}
+
+	return 0;
+}
+
+static int handle_system_command(struct msm_vidc_core *core,
+				 struct hfi_packet *pkt)
+{
+	switch (pkt->type) {
+	case HFI_CMD_INIT:
+		return handle_system_init(core, pkt);
+	case HFI_CMD_BUFFER:
+		/* HFI_CMD_BUFFER on system path carries subcache ACK. */
+		return handle_system_subcache_ack(core, pkt);
+	default:
+		d_vpr_e("%s: unsupported command type %#x\n", __func__, pkt->type);
+		break;
+	}
+
+	return 0;
+}
+
 static int handle_session_open(struct msm_vidc_inst *inst,
 	struct hfi_packet *pkt)
 {
@@ -2403,6 +2493,22 @@ static int handle_property_without_payload(struct msm_vidc_inst *inst,
 		i_vpr_h(inst, "received no_output property\n");
 		inst->hfi_frame_info.no_output = 1;
 		break;
+	case HFI_PROP_WAIT_FOR_RAW_BUFFER:
+		/*
+		 * Firmware notifies host that no free RAW buffers are available.
+		 * Enable input batching so that the next input buffers are held
+		 * and queued together with the next output batch.
+		 * Defer power collapse until the first O/P buffer of the new
+		 * batch is queued, so that the HW is suspended only after the
+		 * client has started providing new RAW buffers.
+		 */
+		if (inst->decode_batch.batch_pc_enable) {
+			i_vpr_h(inst, "%s: fw waiting for raw buffers, deferring power collapse\n",
+				__func__);
+			inst->decode_batch.batch_ip_enable = true;
+			inst->decode_batch.try_suspend = true;
+		}
+		break;
 	default:
 		i_vpr_e(inst, "%s: invalid property %#x\n",
 			__func__, pkt->type);
@@ -2511,7 +2617,7 @@ int handle_system_response(struct msm_vidc_core *core,
 	static const struct msm_vidc_core_hfi_range be[] = {
 		{HFI_SYSTEM_ERROR_BEGIN,   HFI_SYSTEM_ERROR_END,   handle_system_error     },
 		{HFI_PROP_BEGIN,           HFI_PROP_END,           handle_system_property  },
-		{HFI_CMD_BEGIN,            HFI_CMD_END,            handle_system_init      },
+		{HFI_CMD_BEGIN,            HFI_CMD_END,            handle_system_command   },
 	};
 
 	start_pkt = (u8 *)((u8 *)hdr + sizeof(struct hfi_header));

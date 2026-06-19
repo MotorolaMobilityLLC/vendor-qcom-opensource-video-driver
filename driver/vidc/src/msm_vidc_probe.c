@@ -28,6 +28,7 @@
 #include "msm_vidc_memory.h"
 #include "msm_vidc_fence.h"
 #include "msm_vidc_md.h"
+#include "msm_vidc_mpam.h"
 #include "venus_hfi.h"
 #include "resources.h"
 #include "msm_vidc_hw_virt.h"
@@ -816,6 +817,7 @@ static int msm_vidc_remove_video_device(struct platform_device *pdev)
 	sysfs_remove_group(&pdev->dev.kobj, &msm_vidc_core_attr_group);
 	call_fence_op(core, fence_deregister, core);
 	call_md_op(core, md_unregister, core);
+	msm_vidc_mpam_unregister(core);
 
 	dev_set_drvdata(&pdev->dev, NULL);
 	g_core = NULL;
@@ -950,6 +952,7 @@ static int msm_vidc_probe_video_device(struct platform_device *pdev)
 
 	core->pdev = pdev;
 	dev_set_drvdata(&pdev->dev, core);
+	init_completion(&core->mpam.pre_done);
 
 	/* Read and store virtualization_en flag, vmid */
 	if (of_property_read_u32(pdev->dev.of_node, "vmid",
@@ -983,6 +986,13 @@ static int msm_vidc_probe_video_device(struct platform_device *pdev)
 	if (rc) {
 		d_vpr_e("%s: init resource failed with %d\n", __func__, rc);
 		goto init_res_failed;
+	}
+
+	rc = msm_vidc_mpam_register(core);
+	if (rc) {
+		d_vpr_h("%s: mpam notifier not ready (%d), keep baseline path\n",
+			__func__, rc);
+		rc = 0;
 	}
 
 	rc = call_fence_op(core, fence_register, core);
@@ -1086,6 +1096,7 @@ sub_dev_failed:
 init_group_failed:
 	call_fence_op(core, fence_deregister, core);
 fence_reg_fail:
+	msm_vidc_mpam_unregister(core);
 init_res_failed:
 init_plat_failed:
 init_core_failed:
