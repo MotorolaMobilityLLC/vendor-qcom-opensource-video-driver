@@ -301,10 +301,10 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 	{BATCH_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 1, 120, 1, 120},
 
 	/* max mbpf for batch power collapse: (1920 * 1088) / 256 = 1080p */
-	{BATCH_PC_MBPF, DEC, H264 | HEVC | VVC | VP9 | AV1, 64, 8160, 1, 8160},
+	{BATCH_PC_MBPF, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 64, 8160, 1, 8160},
 
 	/* max fps for batch power collapse */
-	{BATCH_PC_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1, 1, 45, 1, 45},
+	{BATCH_PC_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 1, 45, 1, 45},
 
 	{SECURE_MBPF, ENC | DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 64, 36864, 1, 36864},
 
