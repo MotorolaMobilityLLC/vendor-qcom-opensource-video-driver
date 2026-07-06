@@ -149,7 +149,6 @@ static const struct msm_platform_core_capability core_data_art_sku_v2[] = {
 	/* Concurrency: UHD@30 decode + uhd@30 encode */
 	{MAX_MBPS, 4147200},
 	{MAX_IMAGE_MBPF, 1048576}, /* (16384x16384)/256 */
-	{MAX_MBPF_HQ, 8160}, /* ((1920x1088)/256) */
 	{MAX_MBPS_HQ, 244800}, /* ((1920x1088)/256)@30fps */
 	{MAX_MBPF_B_FRAME, 32640}, /* 3840x2176/256 */
 	{MAX_MBPS_B_FRAME, 979200}, /* 3840x2176/256 MBs@30fps */
@@ -176,7 +175,6 @@ static const struct msm_platform_core_capability core_data_art_sku_v3[] = {
 	/* Concurrency: UHD@30 decode + uhd@30 encode */
 	{MAX_MBPS, 4147200},
 	{MAX_IMAGE_MBPF, 1048576}, /* (16384x16384)/256 */
-	{MAX_MBPF_HQ, 8160}, /* ((1920x1088)/256) */
 	{MAX_MBPS_HQ, 244800}, /* ((1920x1088)/256)@30fps */
 	{MAX_MBPF_B_FRAME, 32640}, /* 3840x2176/256 */
 	{MAX_MBPS_B_FRAME, 979200}, /* 3840x2176/256 MBs@30fps */
@@ -301,10 +299,10 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 	{BATCH_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 1, 120, 1, 120},
 
 	/* max mbpf for batch power collapse: (1920 * 1088) / 256 = 1080p */
-	{BATCH_PC_MBPF, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 64, 8160, 1, 8160},
+	{BATCH_PC_MBPF, DEC, H264 | HEVC | VVC | VP9 | AV1, 64, 8160, 1, 8160},
 
 	/* max fps for batch power collapse */
-	{BATCH_PC_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 1, 45, 1, 45},
+	{BATCH_PC_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1, 1, 45, 1, 45},
 
 	{SECURE_MBPF, ENC | DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 64, 36864, 1, 36864},
 

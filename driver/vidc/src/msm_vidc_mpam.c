@@ -45,13 +45,6 @@ static void vidc_mpam_reset_state(struct msm_vidc_core *core)
 }
 
 /*
- * The runtime MPAM update implementation depends on struct slc_notifier_priv,
- * which is provided by the MPAM notifier payload change in kernel AU. Keep the
- * implementation in tree so it can be enabled with a small follow-up change
- * once that dependency is merged.
- */
-#ifdef CONFIG_MSM_VIDC_MPAM_NOTIFIER_PAYLOAD
-/*
  * Temporary video_dec workaround:
  * - MPAM notifier provides gear only, not SCID or slice size
  * - runtime MPAM callback updates viddec/SCID5 only
@@ -498,21 +491,6 @@ unlock:
 	core_unlock(core, __func__);
 	return NOTIFY_DONE;
 }
-#else
-static int vidc_mpam_pre_notifier_cb(void *data)
-{
-	(void)data;
-
-	return NOTIFY_DONE;
-}
-
-static int vidc_mpam_post_notifier_cb(void *data)
-{
-	(void)data;
-
-	return NOTIFY_DONE;
-}
-#endif
 
 static int vidc_mpam_notifier_cb(struct notifier_block *nb,
 	unsigned long event, void *data)

@@ -338,6 +338,7 @@ static const struct msm_platform_core_capability core_data_pebble[] = {
 	{DCVS, 1},
 	{DECODE_BATCH, 1},
 	{DECODE_BATCH_TIMEOUT, 200},
+	{DECODE_BATCH_PC, 1},
 	{STATS_TIMEOUT_MS, 2000},
 	{AV_SYNC_WINDOW_SIZE, 40},
 	{NON_FATAL_FAULTS, 1},
@@ -530,6 +531,12 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 
 	/* (4096 * 2304) / 256 */
 	{BATCH_FPS, DEC, H264 | HEVC | VP9 | AV1, 1, 61, 1, 61},
+
+	/* max mbpf for batch power collapse: (1920 * 1088) / 256 = 1080p */
+	{BATCH_PC_MBPF, DEC, H264 | HEVC | VP9 | AV1, 64, 8160, 1, 8160},
+
+	/* max fps for batch power collapse */
+	{BATCH_PC_FPS, DEC, H264 | HEVC | VP9 | AV1, 1, 45, 1, 45},
 
 	{SECURE_MBPF, ENC | DEC, H264 | HEVC | VP9 | AV1, 64, 36864, 1, 36864},
 
@@ -3024,7 +3031,7 @@ static const struct clk_table pebble_clk_table[] = {
 	{ "video_cc_mvs0c_clk",         VIDEO_CC_MVS0C_CLK,         0},
 	{ "video_cc_mvs0_vpp0_clk",     VIDEO_CC_MVS0_VPP0_CLK,     0},
 	{ "video_cc_mvs0_clk_src",      VIDEO_CC_MVS0_CLK_SRC,      1,
-	 (u64[]) {970000000, 800000000, 630000000, 560000000, 444000000,
+	 (u64[]) {1000000000, 800000000, 630000000, 560000000, 444000000,
 		  420000000, 338000000, 240000000}, 8},
 	{ "video_cc_mvs0b_clk_src",     VIDEO_CC_MVS0B_CLK_SRC,     1,
 	 (u64[]) {800000000, 630000000, 630000000, 533000000, 444000000,
@@ -3032,6 +3039,17 @@ static const struct clk_table pebble_clk_table[] = {
 	{ "video_cc_mvs0c_clk_src",     VIDEO_CC_MVS0C_CLK_SRC,     1,
 	 (u64[]) {1260000000, 1260000000, 1104000000, 800000000, 666000000,
 		  630000000,  507000000,  360000000}, 8},
+};
+
+static const int pebble_corner_idx_tbl[CLK_LEVEL_MAX] = {
+	[CLK_LEVEL_LOW_SVS_D1] = 7,
+	[CLK_LEVEL_LOW_SVS] = 6,
+	[CLK_LEVEL_SVS] = 5,
+	[CLK_LEVEL_SVS_L1] = 4,
+	[CLK_LEVEL_NOM] = 3,
+	[CLK_LEVEL_TURBO] = 2,
+	[CLK_LEVEL_TURBO_L1] = 1,
+	[CLK_LEVEL_TURBO_L3] = 0,
 };
 
 /* name, exclusive_release */
@@ -3197,6 +3215,7 @@ static const struct msm_vidc_platform_data pebble_data = {
 	.pd_tbl_size = ARRAY_SIZE(pebble_pd_table),
 	.clk_tbl = pebble_clk_table,
 	.clk_tbl_size = ARRAY_SIZE(pebble_clk_table),
+	.clk_corner_idx_tbl = pebble_corner_idx_tbl,
 	.clk_rst_tbl = pebble_clk_reset_table,
 	.clk_rst_tbl_size = ARRAY_SIZE(pebble_clk_reset_table),
 	.subcache_tbl = pebble_subcache_table,

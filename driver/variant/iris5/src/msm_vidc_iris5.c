@@ -361,6 +361,7 @@ static int __boot_firmware_iris5(struct msm_vidc_core *core)
 {
 	int rc = 0;
 	u32 ctrl_init_val = 0, ctrl_status = 0, count = 0, max_tries = 1000;
+	u32 value = 0;
 
 	rc = __program_bootup_registers_iris5(core);
 	if (rc)
@@ -405,6 +406,13 @@ static int __boot_firmware_iris5(struct msm_vidc_core *core)
 	rc = __write_register(core, CPU_CS_X2RPMh_IRIS5, 0x0);
 	if (rc)
 		return rc;
+
+	/* read SW_FEATURE register */
+	if (!__read_register(core, AON_WRAPPER_TSW_SW_FEATURE_IRIS5, &value)) {
+		core->platform->data.vvc_disabled = !!(value & BIT(10));
+		d_vpr_h("%s: VVC decoder %s\n", __func__,
+			core->platform->data.vvc_disabled ? "disabled" : "enabled");
+	}
 
 	return rc;
 
@@ -2180,7 +2188,7 @@ int msm_vidc_init_iris5(struct msm_vidc_core *core)
 	core->venus_ops = &iris5_ops;
 	core->session_ops = &msm_session_ops;
 
-	/* add vvc disabled read register logic once it's accessible*/
+	/* VVC decoder enabled by default */
 	core->platform->data.vvc_disabled = 0;
 
 	return 0;

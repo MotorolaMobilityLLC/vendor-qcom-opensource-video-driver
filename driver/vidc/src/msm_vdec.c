@@ -1987,6 +1987,10 @@ static int msm_vdec_set_wait_for_raw_buffer_enable(struct msm_vidc_inst *inst)
 	if (!core->capabilities[DECODE_BATCH_PC].value)
 		return 0;
 
+	/* APV codec does not support HFI_PROP_WAIT_FOR_RAW_BUFFER_ENABLE */
+	if (inst->codec == MSM_VIDC_APV)
+		return 0;
+
 	i_vpr_h(inst, "%s: enabling HFI_PROP_WAIT_FOR_RAW_BUFFER_ENABLE\n", __func__);
 
 	/* enable firmware notification when no free RAW buffers are available */
