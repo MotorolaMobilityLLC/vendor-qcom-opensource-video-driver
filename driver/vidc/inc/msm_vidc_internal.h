@@ -586,6 +586,8 @@ enum msm_vidc_buffer_attributes {
 	MSM_VIDC_ATTR_RELEASE_ELIGIBLE          = BIT(6),
 	/* batch end marks the last RAW buffer in a decode batch */
 	MSM_VIDC_ATTR_BATCH_END                 = BIT(7),
+	/* batch start marks the first RAW buffer in a decode batch */
+	MSM_VIDC_ATTR_BATCH_START               = BIT(8),
 };
 
 enum msm_vidc_buffer_region {

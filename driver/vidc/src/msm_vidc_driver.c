@@ -5302,6 +5302,16 @@ void msm_vidc_batch_handler(struct work_struct *work)
 		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
 	}
 
+	if (inst->input_dpb_list_enabled)
+			rc = msm_vdec_release_eligible_buffers(inst);
+		else if (inst->output_dpb_list_enabled)
+			rc = msm_vdec_release_nonref_buffers(inst);
+
+	if (rc) {
+		i_vpr_e(inst, "%s: output batch release buf's failed\n", __func__);
+		msm_vidc_change_state(inst, MSM_VIDC_ERROR, __func__);
+	}
+
 exit:
 	inst_unlock(inst, __func__);
 	put_inst(inst);

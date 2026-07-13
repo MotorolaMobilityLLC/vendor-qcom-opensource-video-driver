@@ -2151,7 +2151,7 @@ static void msm_vdec_batching_try_suspend(struct msm_vidc_inst *inst)
 	}
 }
 
-static int msm_vdec_release_eligible_buffers(struct msm_vidc_inst *inst)
+int msm_vdec_release_eligible_buffers(struct msm_vidc_inst *inst)
 {
 	int rc = 0;
 	struct msm_vidc_buffer *ro_buf;
@@ -2174,7 +2174,7 @@ static int msm_vdec_release_eligible_buffers(struct msm_vidc_inst *inst)
 	return rc;
 }
 
-static int msm_vdec_release_nonref_buffers(struct msm_vidc_inst *inst)
+int msm_vdec_release_nonref_buffers(struct msm_vidc_inst *inst)
 {
 	int rc = 0;
 	u32 fw_ro_count = 0, nonref_ro_count = 0;
@@ -2309,7 +2309,7 @@ exit:
 int msm_vdec_queue_deferred_output_buffers(struct msm_vidc_inst *inst)
 {
 	struct msm_vidc_buffers *buffers;
-	struct msm_vidc_buffer *buf, *last_buf = NULL;
+	struct msm_vidc_buffer *buf, *first_buf = NULL, *last_buf = NULL;
 	int rc = 0;
 
 	buffers = msm_vidc_get_buffers(inst, MSM_VIDC_BUF_OUTPUT, __func__);
@@ -2333,14 +2333,28 @@ int msm_vdec_queue_deferred_output_buffers(struct msm_vidc_inst *inst)
 
 	if (inst->decode_batch.batch_pc_enable) {
 		/*
+		 * Mark the first deferred output buffer with BATCH_START attr
+		 * so firmware knows this is the first FTB of a new
+		 * output-buffer batch, and can resume a session that firmware
+		 * had previously paused after sending
+		 * HFI_PROP_WAIT_FOR_RAW_BUFFER (deferred batch-end handshake).
 		 * Mark the last deferred output buffer with BATCH_END attr so
 		 * firmware knows this is the last RAW buffer in the batch and
 		 * can notify host via HFI_PROP_WAIT_FOR_RAW_BUFFER when no
 		 * free RAW buffers remain.
 		 */
 		list_for_each_entry(buf, &buffers->list, list) {
-			if (buf->attr & MSM_VIDC_ATTR_DEFERRED)
+			if (buf->attr & MSM_VIDC_ATTR_DEFERRED) {
+				if (!first_buf)
+					first_buf = buf;
 				last_buf = buf;
+			}
+		}
+		if (first_buf) {
+			first_buf->attr |= MSM_VIDC_ATTR_BATCH_START;
+			i_vpr_h(inst, "%s: set BATCH_START attr on buf idx %d fd %d addr %#llx\n",
+				__func__, first_buf->index, first_buf->fd,
+				first_buf->device_addr);
 		}
 		if (last_buf) {
 			last_buf->attr |= MSM_VIDC_ATTR_BATCH_END;
@@ -2352,7 +2366,9 @@ int msm_vdec_queue_deferred_output_buffers(struct msm_vidc_inst *inst)
 
 	rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_OUTPUT);
 
-	/* clear BATCH_END attr after queuing */
+	/* clear BATCH_START/BATCH_END attr after queuing */
+	if (first_buf)
+		first_buf->attr &= ~MSM_VIDC_ATTR_BATCH_START;
 	if (last_buf)
 		last_buf->attr &= ~MSM_VIDC_ATTR_BATCH_END;
 

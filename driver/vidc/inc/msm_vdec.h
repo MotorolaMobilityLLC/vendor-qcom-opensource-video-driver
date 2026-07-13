@@ -49,5 +49,7 @@ int msm_vdec_create_input_internal_buffers(struct msm_vidc_inst *inst);
 int msm_vdec_queue_input_internal_buffers(struct msm_vidc_inst *inst);
 int msm_vdec_release_input_internal_buffers(struct msm_vidc_inst *inst);
 int msm_vdec_queue_deferred_output_buffers(struct msm_vidc_inst *inst);
+int msm_vdec_release_eligible_buffers(struct msm_vidc_inst *inst);
+int msm_vdec_release_nonref_buffers(struct msm_vidc_inst *inst);
 
 #endif // _MSM_VDEC_H_

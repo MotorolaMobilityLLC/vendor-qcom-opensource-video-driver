@@ -124,6 +124,12 @@ enum hfi_buffer_host_flags {
 	HFI_BUF_HOST_FLAGS_CB_NON_SECURE_PIXEL = 0x00002000,
 	// Flag to indicate the last buffer in the batch.
 	HFI_BUF_HOST_FLAG_BATCH_END            = 0x00004000,
+	/**
+	 * Host will attach this flag on the first FTB of a new output-buffer
+	 * batch, to resume a session that firmware had previously paused after
+	 * sending HFI_PROP_WAIT_FOR_RAW_BUFFER (deferred batch-end handshake).
+	 */
+	HFI_BUF_HOST_FLAG_BATCH_START          = 0x00008000,
 };
 
 enum hfi_buffer_firmware_flags {
