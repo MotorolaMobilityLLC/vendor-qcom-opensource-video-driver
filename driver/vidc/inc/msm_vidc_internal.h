@@ -984,6 +984,8 @@ struct msm_vidc_decode_batch {
 	bool                   batch_pc_evaluated;
 	u64                    pc_suspend_start_ns;
 	u64                    pc_total_time_us;
+	u64                    etb_intr_count;
+	u64                    ftb_intr_count;
 };
 
 struct vidc_clock_scaling_data {

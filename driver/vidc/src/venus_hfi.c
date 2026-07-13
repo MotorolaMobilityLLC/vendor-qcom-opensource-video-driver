@@ -1061,6 +1061,8 @@ irqreturn_t venus_hfi_isr_handler(int irq, void *data)
 		return IRQ_NONE;
 	}
 
+	core->fw_intr_count++;
+
 	core_lock(core, __func__);
 	rc = __resume(core);
 	if (rc) {
@@ -2178,6 +2180,7 @@ int venus_hfi_queue_input_buffer(struct msm_vidc_inst *inst,
 	s32 fence_direction, fence_type;
 	s64 meta_offset;
 	u32 hfi_port;
+	u32 host_flags;
 	int rc = 0;
 
 	core_lock(core, __func__);
@@ -2192,6 +2195,15 @@ int venus_hfi_queue_input_buffer(struct msm_vidc_inst *inst,
 		goto unlock;
 	}
 
+	/*
+	 * When batch PC is enabled, suppress interrupt for ETB to avoid
+	 * waking up the host on every input buffer submission.
+	 */
+	host_flags = inst->decode_batch.batch_pc_enable ?
+			HFI_HOST_FLAGS_NONE : HFI_HOST_FLAGS_INTR_REQUIRED;
+	if (host_flags & HFI_HOST_FLAGS_INTR_REQUIRED)
+		inst->decode_batch.etb_intr_count++;
+
 	rc = get_hfi_buffer(inst, buffer, &hfi_buffer);
 	if (rc)
 		goto unlock;
@@ -2204,7 +2216,7 @@ int venus_hfi_queue_input_buffer(struct msm_vidc_inst *inst,
 	rc = hfi_create_packet(inst->packet,
 			inst->packet_size,
 			HFI_CMD_BUFFER,
-			HFI_HOST_FLAGS_INTR_REQUIRED,
+			host_flags,
 			HFI_PAYLOAD_STRUCTURE,
 			get_hfi_port_from_buffer_type(inst, buffer->type),
 			core->packet_id++,
@@ -2220,7 +2232,7 @@ int venus_hfi_queue_input_buffer(struct msm_vidc_inst *inst,
 		rc = hfi_create_packet(inst->packet,
 				inst->packet_size,
 				HFI_CMD_BUFFER,
-				HFI_HOST_FLAGS_INTR_REQUIRED,
+				host_flags,
 				HFI_PAYLOAD_STRUCTURE,
 				get_hfi_port_from_buffer_type(inst, metabuf->type),
 				core->packet_id++,
@@ -2397,6 +2409,7 @@ int venus_hfi_queue_output_buffer(struct msm_vidc_inst *inst,
 	enum hfi_packet_payload_info payload_type;
 	s32 fence_direction, fence_type;
 	u32 hfi_port;
+	u32 host_flags;
 	int rc = 0;
 
 	core_lock(core, __func__);
@@ -2411,6 +2424,20 @@ int venus_hfi_queue_output_buffer(struct msm_vidc_inst *inst,
 		goto unlock;
 	}
 
+	/*
+	 * When batch PC is enabled, suppress interrupt for FTB unless this
+	 * is the last buffer in the batch (BATCH_END), which signals the
+	 * firmware to trigger power collapse.
+	 */
+	/*host_flags = (inst->decode_batch.batch_pc_enable &&
+			!(buffer->attr & MSM_VIDC_ATTR_BATCH_END)) ?
+			HFI_HOST_FLAGS_NONE : HFI_HOST_FLAGS_INTR_REQUIRED;*/
+	
+	host_flags = inst->decode_batch.batch_pc_enable ?
+			HFI_HOST_FLAGS_NONE : HFI_HOST_FLAGS_INTR_REQUIRED;
+	if (host_flags & HFI_HOST_FLAGS_INTR_REQUIRED)
+		inst->decode_batch.ftb_intr_count++;
+
 	rc = get_hfi_buffer(inst, buffer, &hfi_buffer);
 	if (rc)
 		goto unlock;
@@ -2423,7 +2450,7 @@ int venus_hfi_queue_output_buffer(struct msm_vidc_inst *inst,
 	rc = hfi_create_packet(inst->packet,
 			inst->packet_size,
 			HFI_CMD_BUFFER,
-			HFI_HOST_FLAGS_INTR_REQUIRED,
+			host_flags,
 			HFI_PAYLOAD_STRUCTURE,
 			get_hfi_port_from_buffer_type(inst, buffer->type),
 			core->packet_id++,
@@ -2439,7 +2466,7 @@ int venus_hfi_queue_output_buffer(struct msm_vidc_inst *inst,
 		rc = hfi_create_packet(inst->packet,
 				inst->packet_size,
 				HFI_CMD_BUFFER,
-				HFI_HOST_FLAGS_INTR_REQUIRED,
+				host_flags,
 				HFI_PAYLOAD_STRUCTURE,
 				get_hfi_port_from_buffer_type(inst, metabuf->type),
 				core->packet_id++,
