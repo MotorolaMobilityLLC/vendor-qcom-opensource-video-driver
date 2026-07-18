@@ -2548,19 +2548,6 @@ int msm_vdec_stop_cmd(struct msm_vidc_inst *inst)
 	int rc = 0;
 
 	i_vpr_h(inst, "received cmd: drain\n");
-
-	/*
-	 * If I/P batching is active, deferred input buffers must be flushed
-	 * to FW before issuing DRAIN. Otherwise FW drains without seeing
-	 * those buffers, causing missing output frames and lost
-	 * EOS/DRAIN_LAST_FLAG.
-	 */
-	if (inst->decode_batch.batch_pc_enable) {
-		rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_INPUT);
-		if (rc)
-			return rc;
-	}
-
 	rc = msm_vidc_process_drain(inst);
 	if (rc)
 		return rc;
