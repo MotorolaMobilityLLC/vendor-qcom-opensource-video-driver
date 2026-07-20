@@ -292,10 +292,9 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 	{LOSSLESS_MBPF, ENC, H264 | HEVC, 64, 36864, 1, 36864},
 
 	/* Batch Mode Decode */
-	/* TODO: update with new values based on updated voltage corner */
-	{BATCH_MBPF, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 64, 34816, 1, 34816},
+	/* (8192 * 4320) / 256, covers both 8K UHD and 8K DCI */
+	{BATCH_MBPF, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 64, 138240, 1, 138240},
 
-	/* (4096 * 2304) / 256 */
 	{BATCH_FPS, DEC, H264 | HEVC | VVC | VP9 | AV1 | APV, 1, 120, 1, 120},
 
 	/* max mbpf for batch power collapse: (1920 * 1088) / 256 = 1080p */

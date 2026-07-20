@@ -2967,7 +2967,7 @@ bool msm_vidc_allow_decode_batch(struct msm_vidc_inst *inst)
 	}
 
 	value = msm_vidc_get_fps(inst);
-	allow = value < cap[BATCH_FPS].value;
+	allow = value <= cap[BATCH_FPS].value;
 	if (!allow) {
 		i_vpr_h(inst, "%s: unsupported fps %u, max %llu\n", __func__,
 			value, cap[BATCH_FPS].value);
@@ -2975,7 +2975,7 @@ bool msm_vidc_allow_decode_batch(struct msm_vidc_inst *inst)
 	}
 
 	value = msm_vidc_get_mbs_per_frame(inst);
-	allow = value < cap[BATCH_MBPF].value;
+	allow = value <= cap[BATCH_MBPF].value;
 	if (!allow) {
 		i_vpr_h(inst, "%s: unsupported mbpf %u, max %llu\n", __func__,
 			value, cap[BATCH_MBPF].value);
