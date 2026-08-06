@@ -3445,6 +3445,11 @@ int msm_vidc_adjust_roi_info_iris4(void *instance, struct v4l2_ctrl *ctrl)
 
 	adjusted_value = ctrl ? ctrl->val : inst->capabilities[META_ROI_INFO].value;
 
+	if (inst->capabilities[C2PA_MODE].value) {
+		msm_vidc_update_cap_value(inst, META_ROI_INFO, 0, __func__);
+		return 0;
+	}
+
 	if (msm_vidc_get_parent_value(inst, META_ROI_INFO, BITRATE_MODE,
 				      &rc_type, __func__))
 		return -EINVAL;
@@ -3898,6 +3903,11 @@ int msm_vidc_adjust_histogram_info(void *instance, struct v4l2_ctrl *ctrl)
 	s64 profile = -1;
 
 	adjusted_value = ctrl ? ctrl->val : inst->capabilities[META_HIST_INFO].value;
+
+	if (inst->capabilities[C2PA_MODE].value) {
+		adjusted_value = 0;
+		goto adjust;
+	}
 
 	if (msm_vidc_get_parent_value(inst, META_HIST_INFO, PROFILE,
 		&profile, __func__))
