@@ -1152,13 +1152,6 @@ int msm_vidc_start_streaming(struct msm_vidc_inst *inst, struct vb2_queue *q)
 	if (!buf_type)
 		return -EINVAL;
 
-	if (q->type == OUTPUT_MPLANE && inst->bufq[INPUT_PORT].vb2q->streaming) {
-		/* queue pending input buffers to handle dynamic DRC case */
-		rc = msm_vidc_queue_deferred_buffers(inst, MSM_VIDC_BUF_INPUT);
-		if (rc)
-			return rc;
-	}
-
 	/* queue pending buffers */
 	rc = msm_vidc_queue_deferred_buffers(inst, buf_type);
 	if (rc)
