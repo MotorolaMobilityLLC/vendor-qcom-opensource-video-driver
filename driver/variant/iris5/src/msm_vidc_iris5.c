@@ -360,7 +360,7 @@ static int __program_bootup_registers_iris5(struct msm_vidc_core *core)
 static int __boot_firmware_iris5(struct msm_vidc_core *core)
 {
 	int rc = 0;
-	u32 ctrl_init_val = 0, ctrl_status = 0, count = 0, max_tries = 500;
+	u32 ctrl_init_val = 0, ctrl_status = 0, count = 0, max_tries = 1000;
 	u32 value = 0;
 
 	rc = __program_bootup_registers_iris5(core);
@@ -389,7 +389,7 @@ static int __boot_firmware_iris5(struct msm_vidc_core *core)
 			break;
 		}
 
-		usleep_range(150, 200);
+		usleep_range(50, 100);
 		count++;
 	}
 
@@ -473,6 +473,7 @@ static int __power_off_apv_iris5(struct msm_vidc_core *core)
 {
 	int rc = 0;
 	u32 value = 0;
+	u32 count = 0;
 
 	if (!is_hw_enabled_iris5(core, "apv"))
 		return 0;
@@ -501,11 +502,59 @@ static int __power_off_apv_iris5(struct msm_vidc_core *core)
 			return rc;
 	}
 
-	rc = __read_register_with_poll_timeout(core,
-			WRAPPER_IRIS_APV_TOP_IDLE_STATUS_IRIS5,
-			0x11F, 0x11F, 200, 2000);
+	/*
+	 * add APV TOP IDLE STATUS check before collapsing APV per HPG update
+	 * poll for APV TOP IDLE STATUS -> HPG 3.4.4.2
+	 * rc = __read_register_with_poll_timeout(core, WRAPPER_IRIS_APV_TOP_IDLE_STATUS_IRIS5,
+	 *		0x11F, 0x11F, 2000, 20000);
+	 * if (rc)
+	 *	d_vpr_e("%s: APV_TOP_IDLE_STATUS (%d) is not idle (%#x)\n",
+	 *		__func__, value);
+	 */
+
+	/* set MNoC to low power, set PD_NOC_QREQ (bit 0) */
+	rc = __write_register_masked(core, AON_WRAPPER_MVP_NOC_LPI_CONTROL_IRIS5,
+					0x1, BIT(0));
 	if (rc)
-		d_vpr_e("%s: APV_TOP_IDLE_STATUS is not idle\n", __func__);
+		return rc;
+
+	rc = __read_register(core, AON_WRAPPER_MVP_NOC_LPI_STATUS_IRIS5, &value);
+	if (rc)
+		return rc;
+
+	while ((!(value & BIT(0))) && (value & BIT(2) || value & BIT(1))) {
+		rc = __write_register_masked(core, AON_WRAPPER_MVP_NOC_LPI_CONTROL_IRIS5,
+					     0x0, BIT(0));
+		if (rc)
+			return rc;
+
+		usleep_range(10, 20);
+
+		rc = __write_register_masked(core, AON_WRAPPER_MVP_NOC_LPI_CONTROL_IRIS5,
+					     0x1, BIT(0));
+		if (rc)
+			return rc;
+
+		rc = __read_register(core, AON_WRAPPER_MVP_NOC_LPI_STATUS_IRIS5, &value);
+		if (rc)
+			return rc;
+
+		++count;
+		if (count >= 1000) {
+			d_vpr_e("%s: AON_WRAPPER_MVP_NOC_LPI_CONTROL_IRIS5 failed\n", __func__);
+			break;
+		}
+	}
+
+	rc = __read_register_with_poll_timeout(core, AON_WRAPPER_MVP_NOC_LPI_STATUS_IRIS5,
+					       0x1, 0x1, 200, 2000);
+	if (rc)
+		d_vpr_e("%s: AON_WRAPPER_MVP_NOC_LPI_CONTROL_IRIS5 failed1\n", __func__);
+
+	rc = __write_register_masked(core, AON_WRAPPER_MVP_NOC_LPI_CONTROL_IRIS5,
+					0x0, BIT(0));
+	if (rc)
+		return rc;
 
 	rc = __write_register(core,  AON_WRAPPER_MVP_NOC_RESET_REQ_IRIS5, 0x080200);
 	if (rc)
@@ -606,7 +655,7 @@ static int __power_off_mm_int_iris5(struct msm_vidc_core *core)
 		if (rc)
 			return rc;
 
-		usleep_range(1, 2);
+		usleep_range(10, 20);
 
 		rc = __write_register_masked(core, NOC_ERL_ERRORLOGGER_MAIN_ERRORLOGGER_ERRCLR_LOW,
 				0x1, BIT(0));
@@ -681,7 +730,7 @@ static int __power_off_cx_int_iris5(struct msm_vidc_core *core)
 		if (rc)
 			return rc;
 
-		usleep_range(1, 2);
+		usleep_range(10, 20);
 
 		rc = __write_register_masked(core, NOC_ERL_ERRORLOGGER_MAIN_ERRORLOGGER_ERRCLR_LOW,
 				0x1, BIT(0));
@@ -781,8 +830,12 @@ static int __power_off_hardware_iris5(struct msm_vidc_core *core)
 
 	d_vpr_h("%s: WRAPPER_CI_VERSION value:0x%x\n", __func__, ci_version);
 
+	/*
+	 * add MNoC idle check before collapsing MVS0 per HPG update
+	 * poll for VCODEC_SS_IDLE_STATUS -> HPG 3.4.4
+	 */
 	rc = __read_register_with_poll_timeout(core, VCODEC_SS_IDLE_STATUSn_IRIS5,
-			0x7103, 0x7103, 200, 2000);
+			0x7103, 0x7103, 2000, 20000);
 	if (rc)
 		d_vpr_e("%s: VCODEC_SS_IDLE_STATUS (%d) is not idle (%#x)\n",
 			__func__, i, value);
@@ -837,7 +890,7 @@ static int __power_off_hardware_iris5(struct msm_vidc_core *core)
 			if (rc)
 				return rc;
 
-			usleep_range(1, 2);
+			usleep_range(10, 20);
 
 			rc = __write_register_masked(core, AON_WRAPPER_MVP_NOC_LPI_CONTROL_IRIS5,
 							 0x1, BIT(0));
@@ -998,6 +1051,10 @@ static int __power_off_controller_iris5(struct msm_vidc_core *core)
 	if (rc)
 		return rc;
 
+	/*
+	 * mask fal10_veto QLPAC error since fal10_veto can go 1
+	 * when pwwait == 0 and clamped to 0 -> HPG 3.7.4
+	 */
 	rc = __write_register(core, CPU_CS_X2RPMh_IRIS5, 0x3);
 	if (rc)
 		return rc;
