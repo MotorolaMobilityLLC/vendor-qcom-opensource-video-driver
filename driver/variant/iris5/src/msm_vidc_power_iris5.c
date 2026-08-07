@@ -174,7 +174,7 @@ static int msm_vidc_update_scaling_iris5p(struct msm_vidc_inst *inst)
 	u32 output_crop_width, output_crop_height;
 	u32 output_width, output_height;
 	u32 factor_w, factor_h, aspect_factor;
-	u32 max_ds_ratio, ar_width, ar_height;
+	u32 max_ds_ratio;
 
 	input_width = inst->fmts[INPUT_PORT].fmt.pix_mp.width;
 	input_height = inst->fmts[INPUT_PORT].fmt.pix_mp.height;
@@ -190,21 +190,6 @@ static int msm_vidc_update_scaling_iris5p(struct msm_vidc_inst *inst)
 	output_crop_width = ((inst->compose.width + 4 - 1) >> 2) << 2;
 	output_crop_height =
 		(((((uint64_t)inst->crop.height << 16) / aspect_factor) + 4 - 1) >> 2) << 2;
-
-	/*
-	 * If resolution >= 4k UHD, update aspect factor
-	 * by considering max(ar_width, ar_height)
-	 * calculate output crop width/height with updated aspect factor.
-	 */
-	if (inst->crop.width * inst->crop.height >= 3840 * 2160) {
-		ar_width  = ((u64)inst->crop.width  << 16) / inst->compose.width;
-		ar_height = ((u64)inst->crop.height << 16) / inst->compose.height;
-		aspect_factor = max(ar_width, ar_height);
-		output_crop_width =
-			(((((uint64_t)inst->crop.width << 16) / aspect_factor) + 4 - 1) >> 2) << 2;
-		output_crop_height =
-			(((((uint64_t)inst->crop.height << 16) / aspect_factor) + 4 - 1) >> 2) << 2;
-	}
 
 	bool crop_en_right  = (input_width  != inst->crop.width);
 	bool crop_en_bottom = (input_height != inst->crop.height);
