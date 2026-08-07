@@ -1575,7 +1575,7 @@ static int __switch_gdsc_mode_iris33(struct msm_vidc_core *core, bool sw_mode)
 	return 0;
 }
 
-int msm_vidc_decide_work_mode_iris33(struct msm_vidc_inst *inst)
+static int msm_vidc_decide_work_mode_iris33(struct msm_vidc_inst *inst)
 {
 	u32 work_mode;
 	struct v4l2_format *inp_f;

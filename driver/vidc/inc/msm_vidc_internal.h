@@ -758,6 +758,7 @@ enum msm_vidc_core_capability_type {
 	CACHE_OPS_REQUIRED,
 	DYNAMIC_CORE_SWITCH,
 	MULTI_CORE,
+	OVERRIDE_QUEUE_SIZE,
 	CORE_CAP_MAX,
 };
 

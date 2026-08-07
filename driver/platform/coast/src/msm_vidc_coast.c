@@ -3,8 +3,8 @@
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
-#include <dt-bindings/clock/qcom,gcc-coast.h>
-#include <dt-bindings/clock/qcom,videocc-coast.h>
+#include <dt-bindings/clock/qcom,coast-gcc.h>
+#include <dt-bindings/clock/qcom,coast-videocc.h>
 
 #include <linux/soc/qcom/llcc-qcom.h>
 #include <soc/qcom/of_common.h>
@@ -298,8 +298,8 @@ static struct msm_platform_core_capability core_data_coast_v0[] = {
 	{MAX_SECURE_SESSION_COUNT, 3},
 	{MAX_RT_MBPF, 69632}, /* (2 * ((4096x2176)/256))*/
 	{MAX_MBPF, 104448}, /* (3 * ((4096x2176)/256))*/
-	 /* Concurrency: UHD@30 decode + 1080p@30 encode */
-	{MAX_MBPS, 2088960}, /* max_load 4096x2176@60fps*/
+	 /* Concurrency: UHD@60 decode + 1080p@30 encode */
+	{MAX_MBPS, 4177920}, /* max_load 4096x2176@120fps*/
 	{MAX_IMAGE_MBPF, 1048576}, /* (16384x16384)/256 */
 	{MAX_MBPF_HQ, 8160}, /* ((1920x1088)/256) */
 	{MAX_MBPS_HQ, 244800}, /* ((1920x1088)/256)@30fps */
@@ -1409,9 +1409,10 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v0[] = {
 		HFI_PROP_LEVEL,
 		CAP_FLAG_VOLATILE | CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 
+	/* 4K@120fps decode requires H264 Level 6.0 (MaxMBPS=4177920) */
 	{LEVEL, DEC, H264,
 		V4L2_MPEG_VIDEO_H264_LEVEL_1_0,
-		V4L2_MPEG_VIDEO_H264_LEVEL_5_2,
+		V4L2_MPEG_VIDEO_H264_LEVEL_6_0,
 		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_1_0) |
 		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_1B) |
 		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_1_1) |
@@ -1428,15 +1429,17 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v0[] = {
 		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_4_2) |
 		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_5_0) |
 		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_5_1) |
-		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_5_2),
-		V4L2_MPEG_VIDEO_H264_LEVEL_5_2,
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_5_2) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_6_0),
+		V4L2_MPEG_VIDEO_H264_LEVEL_6_0,
 		V4L2_CID_MPEG_VIDEO_H264_LEVEL,
 		HFI_PROP_LEVEL,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 
+	/* 4K@120fps decode requires HEVC Level 5.2 (MaxLumaSR=8,000,000,000 ~897fps@4K) */
 	{LEVEL, DEC, HEVC | HEIC,
 		V4L2_MPEG_VIDEO_HEVC_LEVEL_1,
-		V4L2_MPEG_VIDEO_HEVC_LEVEL_5_1,
+		V4L2_MPEG_VIDEO_HEVC_LEVEL_5_2,
 		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_1) |
 		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_2) |
 		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_2_1) |
@@ -1445,8 +1448,9 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v0[] = {
 		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_4) |
 		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_4_1) |
 		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_5) |
-		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_5_1),
-		V4L2_MPEG_VIDEO_HEVC_LEVEL_5_1,
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_5_1) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_5_2),
+		V4L2_MPEG_VIDEO_HEVC_LEVEL_5_2,
 		V4L2_CID_MPEG_VIDEO_HEVC_LEVEL,
 		HFI_PROP_LEVEL,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
@@ -2939,7 +2943,7 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v1[] = {
 
 	{MB_CYCLES_FW, ENC | DEC, CODECS_ALL, 489583, 489583, 1, 489583},
 
-	{MB_CYCLES_FW_VPP, ENC | DEC, CODECS_ALL, 48405, 48405, 1, 48405},
+	{MB_CYCLES_FW_VPP, ENC, CODECS_ALL, 48405, 48405, 1, 48405},
 
 	{MB_CYCLES_FW_VPP, DEC, CODECS_ALL, 66234, 66234, 1, 66234},
 
@@ -2966,7 +2970,7 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v1[] = {
 		0, MSM_VIDC_META_DISABLE,
 		V4L2_CID_MPEG_VIDC_METADATA_OUTPUT_TX_FENCE,
 		HFI_PROP_FENCE_OUTPUT,
-		CAP_FLAG_BITMASK | CAP_FLAG_META | CAP_FLAG_DYNAMIC_ALLOWED},
+		CAP_FLAG_BITMASK | CAP_FLAG_META},
 
 	/* enable output rx fence feature */
 	{OUTPUT_RX_FENCE_ENABLE, DEC, H264 | HEVC | VP9 | AV1,
@@ -3090,12 +3094,10 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v1[] = {
 		CAP_FLAG_DYNAMIC_ALLOWED},
 
 	{SLICE_DECODE, DEC, H264 | HEVC | AV1,
-		V4L2_MPEG_MSM_VIDC_DISABLE,
-		V4L2_MPEG_MSM_VIDC_DISABLE,
-		0,
-		V4L2_MPEG_MSM_VIDC_DISABLE,
+		0, 1, 1, 0,
 		V4L2_CID_MPEG_VIDEO_DECODER_SLICE_INTERFACE,
-		0},
+		HFI_PROP_SLICE_DECODE,
+		CAP_FLAG_INPUT_PORT},
 
 	{EARLY_NOTIFY_ENABLE, DEC, H264|HEVC|AV1,
 		V4L2_MPEG_MSM_VIDC_DISABLE,
@@ -4270,7 +4272,8 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v1[] = {
 
 	{META_PICTURE_TYPE, DEC, CODECS_ALL,
 		MSM_VIDC_META_DISABLE,
-		MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_INPUT,
+		MSM_VIDC_META_ENABLE | MSM_VIDC_META_TX_INPUT |
+		MSM_VIDC_META_RX_INPUT,
 		0, MSM_VIDC_META_DISABLE,
 		V4L2_CID_MPEG_VIDC_METADATA_PICTURE_TYPE,
 		HFI_PROP_PICTURE_TYPE,
@@ -4501,20 +4504,12 @@ static struct pd_table coast_pd_table[] = {
 };
 
 /* name, clock id, scaling */
-static const struct clk_table coast_clk_table_v0[] = {
+static const struct clk_table coast_clk_table[] = {
 	{ "gcc_video_axi0_clk",     GCC_VIDEO_AXI0_CLK,     0 },
 	{ "video_cc_mvs0c_clk",     VIDEO_CC_MVS0C_CLK,     0 },
 	{ "video_cc_mvs0_clk",      VIDEO_CC_MVS0_CLK,      0 },
 	{ "video_cc_mvs0_clk_src",  VIDEO_CC_MVS0_CLK_SRC,  1,
 	(u64[]) {533333333, 444000000, 366000000, 338000000, 240000000, 192000000}, 6},
-};
-
-static const struct clk_table coast_clk_table_v1[] = {
-	{ "gcc_video_axi0_clk",     GCC_VIDEO_AXI0_CLK,     0 },
-	{ "video_cc_mvs0c_clk",     VIDEO_CC_MVS0C_CLK,     0 },
-	{ "video_cc_mvs0_clk",      VIDEO_CC_MVS0_CLK,      0 },
-	{ "video_cc_mvs0_clk_src",  VIDEO_CC_MVS0_CLK_SRC,  1,
-	(u64[]) {366000000, 338000000, 240000000, 192000000}, 4},
 };
 
 /* name, exclusive_release */
@@ -4684,7 +4679,7 @@ static const u32 coast_msm_vidc_ssr_type[] = {
 
 static struct msm_vidc_efuse_data efuse_data_coast[] = {
 	/* IRIS_FMAX_LIMIT_UHD60, SKU VERSION: 1 */
-	EFUSE_ENTRY(0x221C8114, 4, 0x20000000, 0x1D, SKU_VERSION),
+	EFUSE_ENTRY(0x221C8120, 4, 0x20, 0x5, SKU_VERSION),
 };
 
 static const struct msm_vidc_platform_data coast_data_v0 = {
@@ -4693,8 +4688,8 @@ static const struct msm_vidc_platform_data coast_data_v0 = {
 	.bw_tbl_size = ARRAY_SIZE(coast_bw_table),
 	.pd_tbl = coast_pd_table,
 	.pd_tbl_size = ARRAY_SIZE(coast_pd_table),
-	.clk_tbl = coast_clk_table_v0,
-	.clk_tbl_size = ARRAY_SIZE(coast_clk_table_v0),
+	.clk_tbl = coast_clk_table,
+	.clk_tbl_size = ARRAY_SIZE(coast_clk_table),
 	.clk_rst_tbl = coast_clk_reset_table,
 	.clk_rst_tbl_size = ARRAY_SIZE(coast_clk_reset_table),
 	.subcache_tbl = coast_subcache_table,
@@ -4769,8 +4764,8 @@ static const struct msm_vidc_platform_data coast_data_v1 = {
 	.bw_tbl_size = ARRAY_SIZE(coast_bw_table),
 	.pd_tbl = coast_pd_table,
 	.pd_tbl_size = ARRAY_SIZE(coast_pd_table),
-	.clk_tbl = coast_clk_table_v1,
-	.clk_tbl_size = ARRAY_SIZE(coast_clk_table_v1),
+	.clk_tbl = coast_clk_table,
+	.clk_tbl_size = ARRAY_SIZE(coast_clk_table),
 	.clk_rst_tbl = coast_clk_reset_table,
 	.clk_rst_tbl_size = ARRAY_SIZE(coast_clk_reset_table),
 	.subcache_tbl = coast_subcache_table,
@@ -4858,7 +4853,6 @@ static int msm_vidc_coast_check_ddr_type(struct msm_vidc_platform_data *platform
 	    (ddr_type == DDR_TYPE_LPDDR4 ||
 	     ddr_type == DDR_TYPE_LPDDR4X)) {
 		platform_data->ubwc_config->highest_bank_bit = hbb_override_val;
-		platform_data->sku_version = SKU_VERSION_1;
 	}
 
 	d_vpr_h("DDR Type 0x%x hbb 0x%x\n",

@@ -19,6 +19,7 @@
 #include "msm_vidc_synx.h"
 #include "resources_ext.h"
 #include "msm_vidc_iris4.h"
+#include "msm_vidc_buffer_iris4.h"
 #include "hfi_property.h"
 #include "hfi_command.h"
 #include "venus_hfi.h"
@@ -427,41 +428,25 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 
 	{FRAME_WIDTH, DEC, VP9, 96, 4096, 1, 1920},
 
-	{FRAME_WIDTH, ENC, CODECS_ALL, 128, 7680, 1, 1920},
-
-	{FRAME_WIDTH, ENC, HEVC, 96, 7680, 1, 1920},
+	{FRAME_WIDTH, ENC, CODECS_ALL, 96, 7680, 1, 1920},
 
 	{FRAME_WIDTH, ENC, HEIC, 128, 32768, 1, 32768},
 
-	{LOSSLESS_FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
+	{LOSSLESS_FRAME_WIDTH, ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{LOSSLESS_FRAME_WIDTH, ENC, HEVC, 96, 4096, 1, 1920},
-
-	{SECURE_FRAME_WIDTH, DEC, CODECS_ALL, 96, 4096, 1, 1920},
-
-	{SECURE_FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
-
-	{SECURE_FRAME_WIDTH, ENC, HEVC, 96, 4096, 1, 1920},
+	{SECURE_FRAME_WIDTH, DEC | ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
 	{FRAME_HEIGHT, DEC, CODECS_ALL, 96, 8192, 1, 1080},
 
 	{FRAME_HEIGHT, DEC, VP9, 96, 4096, 1, 1080},
 
-	{FRAME_HEIGHT, ENC, CODECS_ALL, 128, 7680, 1, 1080},
-
-	{FRAME_HEIGHT, ENC, HEVC, 96, 7680, 1, 1080},
+	{FRAME_HEIGHT, ENC, CODECS_ALL, 96, 7680, 1, 1080},
 
 	{FRAME_HEIGHT, ENC, HEIC, 128, 32768, 1, 32768},
 
-	{LOSSLESS_FRAME_HEIGHT, ENC, CODECS_ALL, 128, 4096, 1, 1080},
+	{LOSSLESS_FRAME_HEIGHT, ENC, CODECS_ALL, 96, 4096, 1, 1080},
 
-	{LOSSLESS_FRAME_HEIGHT, ENC, HEVC, 96, 4096, 1, 1080},
-
-	{SECURE_FRAME_HEIGHT, DEC, CODECS_ALL, 96, 4096, 1, 1080},
-
-	{SECURE_FRAME_HEIGHT, ENC, CODECS_ALL, 128, 4096, 1, 1080},
-
-	{SECURE_FRAME_HEIGHT, ENC, HEVC, 96, 4096, 1, 1080},
+	{SECURE_FRAME_HEIGHT, DEC | ENC, CODECS_ALL, 96, 4096, 1, 1080},
 
 	{PIX_FMTS, ENC | DEC, H264,
 		MSM_VIDC_FMT_NV12,
@@ -627,6 +612,12 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 	{CLIENT_ID, ENC | DEC, H264 | HEVC | VP9 | HEIC | AV1,
 		INVALID_CLIENT_ID, INT_MAX, 1, INVALID_CLIENT_ID,
 		V4L2_CID_MPEG_VIDC_CLIENT_ID},
+
+	{PARTITION_ID, ENC | DEC, CODECS_ALL,
+		0, 7, 1, 0,
+		0,
+		HFI_PROP_PARTITION_ID,
+		CAP_FLAG_NONE},
 
 	{SECURE_MODE, ENC | DEC, H264 | HEVC | VP9 | AV1,
 		0, 1, 1, 0,
@@ -1413,13 +1404,27 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 		HFI_PROP_PROFILE,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
 
-	{PROFILE, ENC | DEC, HEVC | HEIC,
+	{PROFILE, ENC | DEC, HEIC,
 		V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN,
 		V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_STILL_PICTURE,
 		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN) |
 		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_STILL_PICTURE) |
 		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10) |
 		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_STILL_PICTURE),
+		V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN,
+		V4L2_CID_MPEG_VIDEO_HEVC_PROFILE,
+		HFI_PROP_PROFILE,
+		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
+
+	{PROFILE, ENC | DEC, HEVC,
+		V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN,
+		V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_MULTIVIEW,
+		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_STILL_PICTURE) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_STILL_PICTURE) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_MULTIVIEW) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_MULTIVIEW),
 		V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN,
 		V4L2_CID_MPEG_VIDEO_HEVC_PROFILE,
 		HFI_PROP_PROFILE,
@@ -1909,6 +1914,10 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 		0,
 		CAP_FLAG_OUTPUT_PORT},
 
+	{BOOST_IFRAME, ENC, H264 | HEVC,
+		0, 1, 1, 0,
+		V4L2_CID_MPEG_VIDC_BOOST_I_FRAME},
+
 	{META_LTR_MARK_USE, ENC, H264 | HEVC,
 		MSM_VIDC_META_DISABLE,
 		MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_OUTPUT,
@@ -2310,8 +2319,13 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 	{ENC_RING_BUFFER_COUNT, ENC, H264,
 		{0},
 		NULL,
-	      	msm_vidc_set_ring_buffer_count_pebble},
-	
+		msm_vidc_set_ring_buffer_count_pebble},
+
+	{PARTITION_ID, ENC | DEC, CODECS_ALL,
+		{0},
+		msm_vidc_adjust_partition_id_iris4,
+		msm_vidc_set_u32},
+
 	{SECURE_MODE, ENC | DEC, H264 | HEVC | VP9 | AV1,
 		{0},
 		NULL,
@@ -2443,7 +2457,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 			META_ROI_INFO, MIN_QUALITY, BITRATE_BOOST, VBV_DELAY,
 			PEAK_BITRATE, SLICE_MODE, CONTENT_ADAPTIVE_CODING,
 			BLUR_TYPES, LOWLATENCY_MODE, META_TRANSCODING_STAT_INFO,
-			LOOKAHEAD_ENCODE_ENABLE},
+			LOOKAHEAD_ENCODE_ENABLE, BOOST_IFRAME},
 		msm_vidc_adjust_bitrate_mode,
 		msm_vidc_set_u32_enum},
 
@@ -2453,7 +2467,8 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 			BIT_RATE, META_ROI_INFO, MIN_QUALITY, BITRATE_BOOST, VBV_DELAY,
 			PEAK_BITRATE, SLICE_MODE, CONTENT_ADAPTIVE_CODING,
 			BLUR_TYPES, LOWLATENCY_MODE, META_EVA_STATS,
-			META_TRANSCODING_STAT_INFO, OPEN_GOP, LOOKAHEAD_ENCODE_ENABLE},
+			META_TRANSCODING_STAT_INFO, OPEN_GOP, LOOKAHEAD_ENCODE_ENABLE,
+			BOOST_IFRAME},
 		msm_vidc_adjust_bitrate_mode,
 		msm_vidc_set_u32_enum},
 
@@ -2513,7 +2528,7 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 		msm_vidc_set_csc_custom_matrix},
 
 	{LOWLATENCY_MODE, ENC, H264 | HEVC,
-		{STAGE, BIT_RATE},
+		{STAGE, BIT_RATE, BOOST_IFRAME},
 		msm_vidc_adjust_enc_lowlatency_mode,
 		NULL},
 
@@ -2902,6 +2917,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 		msm_vidc_adjust_all_intra,
 		NULL},
 
+	{BOOST_IFRAME, ENC, H264 | HEVC,
+		{0},
+		msm_vidc_adjust_boost_iframe,
+		NULL},
+
 	{META_EVA_STATS, ENC, HEVC,
 		{0},
 		msm_vidc_adjust_eva_stats,
@@ -3031,18 +3051,20 @@ static const struct clk_table pebble_clk_table[] = {
 	{ "video_cc_mvs0c_clk",         VIDEO_CC_MVS0C_CLK,         0},
 	{ "video_cc_mvs0_vpp0_clk",     VIDEO_CC_MVS0_VPP0_CLK,     0},
 	{ "video_cc_mvs0_clk_src",      VIDEO_CC_MVS0_CLK_SRC,      1,
-	 (u64[]) {1000000000, 800000000, 630000000, 560000000, 444000000,
-		  420000000, 338000000, 240000000}, 8},
+	 (u64[]) {1000000000, 800000000, 630000000, 600000000, 444000000,
+		  420000000, 338000000, 285000000, 240000000, 150000000}, 10},
 	{ "video_cc_mvs0b_clk_src",     VIDEO_CC_MVS0B_CLK_SRC,     1,
 	 (u64[]) {800000000, 630000000, 630000000, 533000000, 444000000,
-		  420000000, 338000000, 240000000}, 8},
+		  420000000, 338000000, 240000000, 240000000, 150000000}, 10},
 	{ "video_cc_mvs0c_clk_src",     VIDEO_CC_MVS0C_CLK_SRC,     1,
 	 (u64[]) {1260000000, 1260000000, 1104000000, 800000000, 666000000,
-		  630000000,  507000000,  360000000}, 8},
+		  630000000,  507000000, 360000000, 360000000, 250000000}, 10},
 };
 
 static const int pebble_corner_idx_tbl[CLK_LEVEL_MAX] = {
-	[CLK_LEVEL_LOW_SVS_D1] = 7,
+	[CLK_LEVEL_LOW_SVS_D2] = 9,
+	[CLK_LEVEL_LOW_SVS_D1] = 8,
+	[CLK_LEVEL_LOW_SVS_D0] = 7,
 	[CLK_LEVEL_LOW_SVS] = 6,
 	[CLK_LEVEL_SVS] = 5,
 	[CLK_LEVEL_SVS_L1] = 4,
@@ -3071,10 +3093,9 @@ const struct context_bank_table pebble_context_bank_table[] = {
 	{"qcom,vidc,cb-sec-non-pxl",    0x01000000, 0x24800000, 1, 0,
 		MSM_VIDC_SECURE_NONPIXEL,      0 },
 	{"qcom,vidc,cb-ns",             0x25800000, 0xda400000, 0, 1,
-		MSM_VIDC_NON_SECURE |
-		MSM_VIDC_NON_SECURE_BITSTREAM, 0 },
+		MSM_VIDC_NON_SECURE,           0 },
 	{"qcom,vidc,cb-ns-bitstream",   0x00100000, 0xffb00000, 0, 1,
-		MSM_VIDC_REGION_NONE,          0 },
+		MSM_VIDC_NON_SECURE_BITSTREAM, 0 },
 	{"qcom,vidc,cb-ns-pxl",         0x00100000, 0xffb00000, 0, 1,
 		MSM_VIDC_NON_SECURE_PIXEL,     0 },
 	{"qcom,vidc,cb-sec-pxl",        0x00100000, 0xffb00000, 1, 0,

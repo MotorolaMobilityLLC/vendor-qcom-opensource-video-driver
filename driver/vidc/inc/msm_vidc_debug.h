@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Copyright (c) 2020-2021, The Linux Foundation. All rights reserved.
- * Copyright (c) 2023-2025 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) 2023-2025 Qualcomm Technologies, Inc. All rights reserved.
  */
 
 #ifndef __MSM_VIDC_DEBUG__
@@ -45,6 +45,7 @@ extern bool msm_vidc_fw_dump;
 extern unsigned int msm_vidc_enable_bugon;
 extern unsigned int msm_vidc_apv_bitrate;
 extern bool msm_vidc_fw_unload;
+extern bool msm_vidc_disable_decode_batch_pc;
 
 /* do not modify the log message as it is used in test scripts */
 #define FMT_STRING_SET_CTRL \

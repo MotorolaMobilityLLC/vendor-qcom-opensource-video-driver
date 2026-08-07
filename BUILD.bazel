@@ -46,6 +46,14 @@ ddk_headers(
 )
 
 ddk_headers(
+    name = "coast_headers",
+    hdrs = glob([
+      "driver/platform/coast/inc/*.h",
+    ]),
+    includes = ["driver/platform/coast/inc"]
+)
+
+ddk_headers(
     name = "bourtzi_headers",
     hdrs = glob([
       "driver/platform/bourtzi/inc/*.h",
@@ -233,7 +241,7 @@ ddk_headers(
 
 ddk_headers(
     name = "video_driver_headers",
-    hdrs = [":video_uapi_headers", "autogvm_headers", "hamoa_headers", "hamoa_la_headers", "niobe_headers", "pineapple_headers", "sun_headers", "tuna_headers", "kera_headers", "canoe_headers", "chora_headers", "bourtzi_headers", "iris2_headers",
+    hdrs = [":video_uapi_headers", "autogvm_headers", "hamoa_headers", "hamoa_la_headers", "niobe_headers", "pineapple_headers", "sun_headers", "tuna_headers", "kera_headers", "canoe_headers", "chora_headers", "coast_headers", "bourtzi_headers", "iris2_headers",
 "seraph_headers", "pikachu_headers", "alor_headers", "shikra_headers", "art_headers", "artlh_headers", "pebble_headers", "iris3_headers", "iris33_headers", "iris35_headers", "iris36_headers", "iris4_headers", "iris5_headers", "ar50lt_headers", "vidc_headers"]
 )
 

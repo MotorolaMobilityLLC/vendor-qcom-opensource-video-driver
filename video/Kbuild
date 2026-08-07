@@ -15,6 +15,10 @@ else ifeq ($(CONFIG_ARCH_CHORA), y)
 include $(VIDEO_ROOT)/config/chora_video.conf
 LINUXINCLUDE   += -include $(VIDEO_ROOT)/config/chora_video.h
 
+else ifeq ($(CONFIG_ARCH_COAST), y)
+include $(VIDEO_ROOT)/config/coast_video.conf
+LINUXINCLUDE   += -include $(VIDEO_ROOT)/config/coast_video.h
+
 else ifeq ($(CONFIG_ARCH_SUN), y)
 include $(VIDEO_ROOT)/config/sun_video.conf
 LINUXINCLUDE   += -include $(VIDEO_ROOT)/config/sun_video.h
@@ -70,6 +74,11 @@ endif
 ifeq ($(CONFIG_MSM_VIDC_CHORA), y)
 LINUXINCLUDE   += -I$(VIDEO_DRIVER_ABS_PATH)/platform/chora/inc \
                   -I$(VIDEO_DRIVER_ABS_PATH)/variant/iris2/inc
+endif
+
+ifeq ($(CONFIG_MSM_VIDC_COAST), y)
+LINUXINCLUDE   += -I$(VIDEO_DRIVER_ABS_PATH)/platform/coast/inc \
+                  -I$(VIDEO_DRIVER_ABS_PATH)/variant/iris33/inc
 endif
 
 ifeq ($(CONFIG_MSM_VIDC_BOURTZI), y)
@@ -155,6 +164,15 @@ iris_vpu-objs +=  $(VIDEO_DRIVER_REL_PATH)/platform/chora/src/chora.o \
                   $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_buffer_iris2.o \
                   $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_power_iris2.o \
                   $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_iris2.o
+endif
+
+ifeq ($(CONFIG_MSM_VIDC_COAST), y)
+iris_vpu-objs +=  $(VIDEO_DRIVER_REL_PATH)/platform/coast/src/coast.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_buffer_iris33.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_power_iris33.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_bus_iris33.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_clock_iris33.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_iris33.o
 endif
 ifeq ($(CONFIG_MSM_VIDC_BOURTZI), y)
 video-objs +=     $(VIDEO_DRIVER_REL_PATH)/platform/bourtzi/src/bourtzi.o \

@@ -757,6 +757,16 @@ int msm_vidc_scale_clocks_iris4(struct msm_vidc_inst *inst)
 		inst->power.min_vpp_freq = clock_data->vpp_freq;
 		inst->power.min_apv_freq = clock_data->apv_freq;
 		inst->power.min_bse_freq = clock_data->bse_freq;
+		if (inst->pending_iframe_count > 0) {
+			/*
+			 * When boosting the VSP frequency for I-frame encoding,
+			 * add 150 MHz to the base_freq to ensure that the VSP can
+			 * be boosted by at least one frequency level.
+			 */
+			inst->power.min_bse_freq += 150000000;
+			i_vpr_hp(inst, "%s: boost bse_freq to %lld for I frame\n",
+					__func__, inst->power.min_bse_freq);
+		}
 		inst->power.min_tensilica_freq = clock_data->tensilica_freq;
 		msm_vidc_apply_dcvs(inst);
 	}

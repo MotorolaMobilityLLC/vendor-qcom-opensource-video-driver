@@ -1655,7 +1655,7 @@ static const struct msm_vidc_platform_data coast_data = {
 	.format_data = &format_data_coast,
 };
 
-int msm_vidc_coast_check_ddr_type(void)
+static int msm_vidc_coast_check_ddr_type(void)
 {
 	u32 ddr_type;
 

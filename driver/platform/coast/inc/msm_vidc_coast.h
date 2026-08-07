@@ -11,7 +11,6 @@
 #if defined(CONFIG_MSM_VIDC_COAST)
 int msm_vidc_get_platform_data_coast(struct msm_vidc_core *core);
 int msm_vidc_init_platform_coast(struct msm_vidc_core *core);
-int msm_vidc_deinit_platform_coast(struct msm_vidc_core *core);
 #else
 int msm_vidc_get_platform_data_coast(struct msm_vidc_core *core)
 {
@@ -19,11 +18,6 @@ int msm_vidc_get_platform_data_coast(struct msm_vidc_core *core)
 }
 
 int msm_vidc_init_platform_coast(struct msm_vidc_core *core)
-{
-	return -EINVAL;
-}
-
-int msm_vidc_deinit_platform_coast(struct msm_vidc_core *core)
 {
 	return -EINVAL;
 }

@@ -1890,7 +1890,7 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		HFI_PROP_LOOKAHEAD_SIZE,
 		CAP_FLAG_OUTPUT_PORT},
 
-	{META_BITSTREAM_RESOLUTION, DEC, AV1,
+	{META_BITSTREAM_RESOLUTION, DEC, AV1 | VVC,
 		MSM_VIDC_META_DISABLE,
 		MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_INPUT |
 			MSM_VIDC_META_RX_OUTPUT,
@@ -1899,7 +1899,7 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		HFI_PROP_BITSTREAM_RESOLUTION,
 		CAP_FLAG_BITMASK | CAP_FLAG_META},
 
-	{META_CROP_OFFSETS, DEC, AV1,
+	{META_CROP_OFFSETS, DEC, AV1 | VVC,
 		MSM_VIDC_META_DISABLE,
 		MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_INPUT |
 			MSM_VIDC_META_RX_OUTPUT,
@@ -4271,7 +4271,7 @@ static const struct clk_table art_clk_table_v2[] = {
 	{ "video_cc_cx_axi0_clk",            VIDEO_CC_CX_AXI0_CLK,            0},
 	{ "video_cc_mvs0_vpp0_vpp1_gating_clk",  VIDEO_CC_MVS0_VPP0_VPP1_GATING_CLK,     0},
 	{ "video_cc_mvs0_clk_src",      VIDEO_CC_MVS0_CLK_SRC,      1,
-	 (u64[]) {1000000000, 800000000, 630000000, 560000000, 444000000,
+	 (u64[]) {1000000000, 800000000, 630000000, 600000000, 444000000,
 		  420000000, 338000000, 285000000, 150000000}, 9},
 	{ "video_cc_mvs0a_clk_src",     VIDEO_CC_MVS0A_CLK_SRC,     1,
 	 (u64[]) {710000000, 710000000, 630000000, 533000000, 444000000,

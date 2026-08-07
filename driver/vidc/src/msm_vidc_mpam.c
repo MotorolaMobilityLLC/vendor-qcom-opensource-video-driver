@@ -6,6 +6,7 @@
 #include <linux/soc/qcom/llcc-qcom.h>
 #include <soc/qcom/mpam_msc.h>
 #include <soc/qcom/mpam_notifier.h>
+#include <soc/qcom/mpam_slc.h>
 
 #include "msm_vidc_internal.h"
 #include "msm_vidc_mpam.h"
@@ -20,6 +21,7 @@
 #include "resources.h"
 
 #define VIDC_MPAM_PRE_ACK_TIMEOUT_MS 100
+#define VIDC_MPAM_VIDEO_DEC_CLIENT_NAME "video_dec"
 
 static int vidc_mpam_notifier_cb(struct notifier_block *nb,
 	unsigned long event, void *data);
@@ -117,6 +119,76 @@ static int vidc_mpam_get_viddec_size_for_gear(u32 gear, u32 *slice_size)
 		return -EINVAL;
 
 	*slice_size = viddec_gear_to_size[gear];
+	return 0;
+}
+
+static int vidc_mpam_get_viddec_query(struct qcom_mpam_msc *msc,
+	struct msc_query *query)
+{
+	struct qcom_slc_capability *slc_capability;
+	struct slc_client_capability *slc_client_cap;
+	u32 client_id;
+
+	if (!msc || !query)
+		return -EINVAL;
+
+	if (msc->qcom_msc_id.qcom_msc_type != SLC || !msc->msc_capability)
+		return -EINVAL;
+
+	slc_capability = (struct qcom_slc_capability *)msc->msc_capability;
+	if (!slc_capability->slc_client_cap)
+		return -EINVAL;
+
+	for (client_id = 0; client_id < slc_capability->num_clients; client_id++) {
+		slc_client_cap = &slc_capability->slc_client_cap[client_id];
+
+		if (!slc_client_cap->enabled || !slc_client_cap->client_name)
+			continue;
+
+		if (strcmp(slc_client_cap->client_name,
+			VIDC_MPAM_VIDEO_DEC_CLIENT_NAME))
+			continue;
+
+		if (slc_client_cap->client_info.num_part_id != 1) {
+			d_vpr_h("%s: unsupported %s part count %u\n", __func__,
+				VIDC_MPAM_VIDEO_DEC_CLIENT_NAME,
+				slc_client_cap->client_info.num_part_id);
+			return -EINVAL;
+		}
+
+		query->qcom_msc_id = msc->qcom_msc_id;
+		query->client_id = client_id;
+		query->part_id = 0;
+		return 0;
+	}
+
+	d_vpr_h("%s: %s client not found\n", __func__,
+		VIDC_MPAM_VIDEO_DEC_CLIENT_NAME);
+	return -EINVAL;
+}
+
+static int vidc_mpam_get_current_viddec_gear(struct qcom_mpam_msc *msc,
+	u32 *gear)
+{
+	struct msc_query query = {0};
+	struct qcom_slc_gear_val gear_config = {0};
+	int rc;
+
+	if (!msc || !gear)
+		return -EINVAL;
+
+	rc = vidc_mpam_get_viddec_query(msc, &query);
+	if (rc)
+		return rc;
+
+	rc = msc_system_get_partition(SLC, &query, &gear_config);
+	if (rc) {
+		d_vpr_h("%s: get current viddec gear failed rc %d\n",
+			__func__, rc);
+		return rc;
+	}
+
+	*gear = gear_config.gear_val;
 	return 0;
 }
 
@@ -514,7 +586,8 @@ static int vidc_mpam_notifier_cb(struct notifier_block *nb,
 
 int msm_vidc_mpam_register(struct msm_vidc_core *core)
 {
-	void *msc;
+	struct qcom_mpam_msc *msc;
+	u32 current_gear = 0;
 	int rc;
 
 	if (!core)
@@ -532,7 +605,8 @@ int msm_vidc_mpam_register(struct msm_vidc_core *core)
 		return -ENODEV;
 	}
 
-	rc = qcom_mpam_register_notifier(msc, "video_dec", &vidc_mpam_nb);
+	rc = qcom_mpam_register_notifier(msc, VIDC_MPAM_VIDEO_DEC_CLIENT_NAME,
+		&vidc_mpam_nb);
 	if (rc) {
 		d_vpr_h("%s: notifier register failed: %d\n", __func__, rc);
 		return rc;
@@ -541,6 +615,20 @@ int msm_vidc_mpam_register(struct msm_vidc_core *core)
 	core->mpam.msc = msc;
 	core->mpam.registered = true;
 	vidc_mpam_reset_state(core);
+
+	rc = vidc_mpam_get_current_viddec_gear(msc, &current_gear);
+	if (rc) {
+		d_vpr_h("%s: skip initial viddec size sync rc %d\n",
+			__func__, rc);
+		return 0;
+	}
+
+	core_lock(core, __func__);
+	rc = vidc_mpam_update_viddec_local_size_locked(core, current_gear);
+	core_unlock(core, __func__);
+	if (rc)
+		d_vpr_e("%s: initial viddec size sync failed rc %d gear %u\n",
+			__func__, rc, current_gear);
 	return 0;
 }
 
@@ -566,7 +654,8 @@ void msm_vidc_mpam_unregister(struct msm_vidc_core *core)
 	 * Holding core_lock across unregister can deadlock with an in-flight
 	 * callback that already owns the notifier rwsem.
 	 */
-	rc = qcom_mpam_unregister_notifier(msc, "video_dec", &vidc_mpam_nb);
+	rc = qcom_mpam_unregister_notifier(msc, VIDC_MPAM_VIDEO_DEC_CLIENT_NAME,
+		&vidc_mpam_nb);
 	if (rc)
 		d_vpr_h("%s: notifier unregister failed: %d\n", __func__, rc);
 }

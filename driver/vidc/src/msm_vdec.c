@@ -1987,8 +1987,12 @@ static int msm_vdec_set_wait_for_raw_buffer_enable(struct msm_vidc_inst *inst)
 	if (!core->capabilities[DECODE_BATCH_PC].value)
 		return 0;
 
-	/* APV codec does not support HFI_PROP_WAIT_FOR_RAW_BUFFER_ENABLE */
-	if (inst->codec == MSM_VIDC_APV)
+	if (msm_vidc_disable_decode_batch_pc) {
+		i_vpr_h(inst, "%s: decode batch pc disabled via debugfs\n", __func__);
+		return 0;
+	}
+
+	if (!inst->capabilities[BATCH_PC_MBPF].value)
 		return 0;
 
 	i_vpr_h(inst, "%s: enabling HFI_PROP_WAIT_FOR_RAW_BUFFER_ENABLE\n", __func__);
@@ -2260,6 +2264,11 @@ static bool msm_vdec_allow_batch_pc(struct msm_vidc_inst *inst)
 
 	if (!core->capabilities[DECODE_BATCH_PC].value)
 		return allow;
+
+	if (msm_vidc_disable_decode_batch_pc) {
+		i_vpr_h(inst, "%s: decode batch pc disabled via debugfs\n", __func__);
+		return allow;
+	}
 
 	if (!is_single_session(inst)) {
 		i_vpr_h(inst, "%s: not a single session, batch pc disabled\n", __func__);

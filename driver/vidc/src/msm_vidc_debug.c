@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
  * Copyright (c) 2020-2021, The Linux Foundation. All rights reserved.
- * Copyright (c) 2023-2025 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  */
 
 #define CREATE_TRACE_POINTS
@@ -241,6 +241,8 @@ int msm_vidc_ddr_bw = !1;
 int msm_vidc_llc_bw = !1;
 unsigned int msm_vidc_apv_bitrate = !1;
 
+bool msm_vidc_disable_decode_batch_pc = !true;
+
 bool msm_vidc_fw_dump = !true;
 EXPORT_SYMBOL(msm_vidc_fw_dump);
 
@@ -427,6 +429,11 @@ static ssize_t trigger_ssr_write(struct file *filp, const char __user *buf,
 		return 0;
 	}
 
+	if (core != g_core) {
+		d_vpr_e("%s: core is no longer valid\n", __func__);
+		return -EINVAL;
+	}
+
 	if (!buf)
 		return -EINVAL;
 
@@ -586,6 +593,8 @@ struct dentry *msm_vidc_debugfs_init_drv(void)
 			&msm_vidc_apv_bitrate);
 	debugfs_create_bool("fw_unload", 0644, dir,
 			&msm_vidc_fw_unload);
+	debugfs_create_bool("disable_decode_batch_pc", 0644, dir,
+			&msm_vidc_disable_decode_batch_pc);
 	return dir;
 
 failed_create_dir:

@@ -1,4 +1,4 @@
-load("//build/kernel/kleaf:kernel.bzl", "ddk_module", "kernel_module_group")
+load("//build/kernel/kleaf:kernel.bzl", "ddk_module", "kernel_module_group", "kernel_compile_commands")
 load("@rules_pkg//pkg:install.bzl", "pkg_install")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 load(":target_variants.bzl", "targets")
@@ -84,6 +84,7 @@ def define_target_variant_modules(target, variant, registry, modules, config_opt
             "//soc-repo:{}/drivers/soc/qcom/minidump".format(kernel_build),
             "//soc-repo:{}/drivers/soc/qcom/socinfo".format(kernel_build),
             "//soc-repo:{}/drivers/iommu/msm_dma_iommu_mapping".format(kernel_build),
+            "//soc-repo:{}/drivers/iommu/qcom_iommu_util".format(kernel_build),
         ],
         "//build/qcom_build_extensions:qtisocrepo_false": [
             "//msm-kernel:all_headers",
@@ -155,6 +156,7 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
             "//soc-repo:{}/drivers/soc/qcom/minidump".format(kernel_build),
             "//soc-repo:{}/drivers/soc/qcom/socinfo".format(kernel_build),
             "//soc-repo:{}/drivers/iommu/msm_dma_iommu_mapping".format(kernel_build),
+            "//soc-repo:{}/drivers/iommu/qcom_iommu_util".format(kernel_build),
         ],
         "//build/qcom_build_extensions:qtisocrepo_false": [
             "//msm-kernel:all_headers",
@@ -166,8 +168,7 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
     })
 
     auto_deps = []
-    headers = registry.hdrs + [":{}_headers".format(target)]
-
+    headers = registry.hdrs + [":{}_headers".format(target.partition("-")[0])]
     if lunch_target != None:
         kernel_build = "{}_{}_{}".format(target, variant, lunch_target)
         print("kernel_build: " + kernel_build)
@@ -179,7 +180,7 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
             "CONFIG_MSM_VIDC_ANDROID",
             "CONFIG_MSM_VIDC_MINIDUMP",
             "CONFIG_MSM_VIDC_DMA_IOMMU_MAPPING",
-            "CONFIG_MSM_VIDC_{}".format(lunch_target.upper()),
+            "CONFIG_MSM_VIDC_{}".format(lunch_target.partition("-")[0].upper()),
             "CONFIG_MSM_VIDC_SYNX",
         ]
     elif target == "autogvm":
@@ -226,8 +227,10 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
         modules = [m for m in modules if m != "video"]
     elif target == "art":
         lunch_target_pebble = "pebble"
+        lunch_target_coast = "coast"
         dist_target_name = "{}_video_driver_modules_dist".format(kernel_build)
         headers += [":{}_headers".format(lunch_target_pebble)]
+        headers += [":{}_headers".format(lunch_target_coast)]
         print("dist_target_name: " + dist_target_name)
         config_options = [
             "CONFIG_MSM_MMRM",
@@ -237,6 +240,7 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
             "CONFIG_MSM_VIDC_DMA_IOMMU_MAPPING",
             "CONFIG_MSM_VIDC_{}".format(target.upper()),
             "CONFIG_MSM_VIDC_{}".format(lunch_target_pebble.upper()),
+            "CONFIG_MSM_VIDC_{}".format(lunch_target_coast.upper()),
             "CONFIG_MSM_VIDC_SYNX",
             "CONFIG_MSM_VIDC_MPAM",
         ]
@@ -250,7 +254,7 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
             "CONFIG_MSM_VIDC_ANDROID",
             "CONFIG_MSM_VIDC_MINIDUMP",
             "CONFIG_MSM_VIDC_DMA_IOMMU_MAPPING",
-            "CONFIG_MSM_VIDC_{}".format(target.upper()),
+            "CONFIG_MSM_VIDC_{}".format(target.upper().replace("16K", "")),
             "CONFIG_MSM_VIDC_SYNX",
             "CONFIG_MSM_VIDC_MPAM",
         ]
@@ -263,7 +267,7 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
             "CONFIG_MSM_VIDC_ANDROID",
             "CONFIG_MSM_VIDC_MINIDUMP",
             "CONFIG_MSM_VIDC_DMA_IOMMU_MAPPING",
-            "CONFIG_MSM_VIDC_{}".format(target.upper()),
+            "CONFIG_MSM_VIDC_{}".format(target.partition("-")[0].upper()),
             "CONFIG_MSM_VIDC_SYNX",
         ]
 
@@ -301,6 +305,11 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
     kernel_module_group(
         name = "{}_video_modules".format(kernel_build),
         srcs = all_module_rules,
+    )
+
+    kernel_compile_commands(
+        name = "{}_compile_commands".format(kernel_build),
+        deps = ["{}_video_modules".format(kernel_build)]
     )
 
     pkg_files(
