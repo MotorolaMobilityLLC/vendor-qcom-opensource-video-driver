@@ -3989,7 +3989,6 @@ int msm_vidc_add_session(struct msm_vidc_inst *inst)
 	struct msm_vidc_inst *i;
 	struct msm_vidc_core *core;
 	u32 count = 0;
-	s32 profile = 0;
 
 	core = inst->core;
 
@@ -4005,17 +4004,6 @@ int msm_vidc_add_session(struct msm_vidc_inst *inst)
 		/* each lookahead session is three times the non-lookahead session */
 		if (i->capabilities[LOOKAHEAD_ENCODE_ENABLE].value)
 			count += 2;
-
-		/* each non-secure MVHEVC session counts as two sessions since
-		*  max supported MVHEVC sessions is half of MAX_SESSION_COUNT
-		*/
-		profile = i->capabilities[PROFILE].value;
-		if ((i->codec == MSM_VIDC_HEVC) &&
-			(profile == V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_MULTIVIEW ||
-			profile == V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_MULTIVIEW) &&
-			!is_secure_session(i)) {
-			count++;
-		}
 	}
 
 	if (count < core->capabilities[MAX_SESSION_COUNT].value) {
@@ -6391,35 +6379,24 @@ static int msm_vidc_check_max_sessions(struct msm_vidc_inst *inst)
 		 * Do not treat resolutions above 4k as 8k session instead
 		 * treat (4K + half 4k) above as 8k session
 		 */
-		u32 multiplier = 1;
+		if (res_is_greater_than(width, height, 4096 + (4096 >> 1), 2176 + (2176 >> 1))) {
+			num_8k_sessions += 1;
+			num_4k_sessions += 2;
+			num_1080p_sessions += 4;
+		} else if (res_is_greater_than(width, height, 1920 + (1920 >> 1),
+					       1088 + (1088 >> 1))) {
+			num_4k_sessions += 1;
+			num_1080p_sessions += 2;
+		} else if (res_is_greater_than(width, height, 1280 + (1280 >> 2),
+					       736 + (736 >> 2))) {
+			num_1080p_sessions += 1;
+		}
 		profile = i->capabilities[PROFILE].value;
-
 		if ((i->codec == MSM_VIDC_HEVC) &&
 			(profile == V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_MULTIVIEW ||
 			profile == V4L2_MPEG_VIDEO_HEVC_PROFILE_MAIN_10_MULTIVIEW)) {
-			if (is_secure_session(i)) {
+			if (is_secure_session(i))
 				num_mvhevc_secure_sessions += 2;
-			} else {
-				/*
-				* Non-secure MV-HEVC processes two views per session.
-				* Count both views in resolution-based session accounting.
-				*/
-				multiplier = 2;
-			}
-		}
-
-		if (res_is_greater_than(width, height,
-				4096 + (4096 >> 1), 2176 + (2176 >> 1))) {
-			num_8k_sessions += multiplier;
-			num_4k_sessions += 2 * multiplier;
-			num_1080p_sessions += 4 * multiplier;
-		} else if (res_is_greater_than(width, height,
-				1920 + (1920 >> 1), 1088 + (1088 >> 1))) {
-			num_4k_sessions += multiplier;
-			num_1080p_sessions += 2 * multiplier;
-		} else if (res_is_greater_than(width, height,
-				1280 + (1280 >> 2), 736 + (736 >> 2))) {
-			num_1080p_sessions += multiplier;
 		}
 	}
 	core_unlock(core, __func__);
