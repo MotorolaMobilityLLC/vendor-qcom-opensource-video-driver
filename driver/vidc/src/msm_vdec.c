@@ -2546,20 +2546,10 @@ static int msm_vdec_alloc_and_queue_additional_dpb_buffers(struct msm_vidc_inst 
 
 void msm_vidc_reset_decode_batch_pc(struct msm_vidc_inst *inst)
 {
-	struct msm_vidc_core *core = inst->core;
-
-	i_vpr_h(inst,
-		"%s: batch PC interrupts: etb requested %llu ftb requested %llu fw received %llu\n",
-		__func__, inst->decode_batch.etb_intr_count,
-		inst->decode_batch.ftb_intr_count,
-		core->fw_intr_count);
 	inst->decode_batch.batch_ip_enable = false;
 	inst->decode_batch.try_suspend = false;
 	inst->decode_batch.batch_pc_enable = false;
 	inst->decode_batch.batch_pc_evaluated = false;
-	inst->decode_batch.etb_intr_count = 0;
-	inst->decode_batch.ftb_intr_count = 0;
-	core->fw_intr_count = 0;
 }
 
 int msm_vdec_stop_cmd(struct msm_vidc_inst *inst)
