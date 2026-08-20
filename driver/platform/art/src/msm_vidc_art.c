@@ -2268,6 +2268,12 @@ static struct msm_platform_inst_capability instance_cap_data_art[] = {
 		HFI_PROP_HEIF_TILES,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
 
+	{IMAGE_MODE, DEC, AV1 | HEIC,
+		0, 1, 1, 0,
+		V4L2_CID_MPEG_VIDC_IMAGE_MODE,
+		0,
+		CAP_FLAG_INPUT_PORT},
+
 	{LOG_VIDEO_ENCODE, ENC, HEVC | APV,
 		MSM_VIDC_LOG_VIDEO_TYPE_NONE,
 		MSM_VIDC_LOG_VIDEO_TYPE_SDR,
@@ -4184,6 +4190,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_art[
 		NULL,
 		msm_vidc_set_u32},
 
+	{IMAGE_MODE, DEC, AV1 | HEIC,
+		{0},
+		NULL,
+		NULL},
+
 	{LOG_VIDEO_ENCODE, ENC, HEVC | APV,
 		{0},
 		msm_vidc_adjust_log_mode,
@@ -4726,7 +4737,6 @@ int msm_vidc_init_platform_art(struct msm_vidc_core *core)
 	if (rc)
 		return rc;
 
-	msm_vidc_enable_bugon = MSM_VIDC_BUG_ON_NOC | MSM_VIDC_BUG_ON_WD_TIMEOUT;
 
 	return rc;
 }

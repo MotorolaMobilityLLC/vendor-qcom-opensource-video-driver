@@ -380,21 +380,19 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v0[] = {
 
 	{FRAME_WIDTH, DEC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
-
-	{FRAME_WIDTH, ENC, HEVC, 96, 4096, 1, 1920},
+	{FRAME_WIDTH, ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
 	{FRAME_WIDTH, ENC, HEIC, 128, 16384, 1, 16384},
 
-	{LOSSLESS_FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
+	{LOSSLESS_FRAME_WIDTH, ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{LOSSLESS_FRAME_WIDTH, ENC, HEVC, 96, 4096, 1, 1920},
+	{LOSSLESS_FRAME_WIDTH, ENC, HEIC, 128, 4096, 1, 1920},
 
 	{SECURE_FRAME_WIDTH, DEC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{SECURE_FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
+	{SECURE_FRAME_WIDTH, ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{SECURE_FRAME_WIDTH, ENC, HEVC, 96, 4096, 1, 1920},
+	{SECURE_FRAME_WIDTH, ENC, HEIC, 128, 4096, 1, 1920},
 
 	{FRAME_HEIGHT, DEC, CODECS_ALL, 96, 4096, 1, 1080},
 
@@ -2766,21 +2764,19 @@ static struct msm_platform_inst_capability instance_cap_data_coast_v1[] = {
 
 	{FRAME_WIDTH, DEC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
-
-	{FRAME_WIDTH, ENC, HEVC, 96, 4096, 1, 1920},
+	{FRAME_WIDTH, ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
 	{FRAME_WIDTH, ENC, HEIC, 128, 16384, 1, 16384},
 
-	{LOSSLESS_FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
+	{LOSSLESS_FRAME_WIDTH, ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{LOSSLESS_FRAME_WIDTH, ENC, HEVC, 96, 4096, 1, 1920},
+	{LOSSLESS_FRAME_WIDTH, ENC, HEIC, 128, 4096, 1, 1920},
 
 	{SECURE_FRAME_WIDTH, DEC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{SECURE_FRAME_WIDTH, ENC, CODECS_ALL, 128, 4096, 1, 1920},
+	{SECURE_FRAME_WIDTH, ENC, CODECS_ALL, 96, 4096, 1, 1920},
 
-	{SECURE_FRAME_WIDTH, ENC, HEVC, 96, 4096, 1, 1920},
+	{SECURE_FRAME_WIDTH, ENC, HEIC, 128, 4096, 1, 1920},
 
 	{FRAME_HEIGHT, DEC, CODECS_ALL, 96, 4096, 1, 1080},
 
@@ -4504,12 +4500,38 @@ static struct pd_table coast_pd_table[] = {
 };
 
 /* name, clock id, scaling */
-static const struct clk_table coast_clk_table[] = {
+static const struct clk_table coast_clk_table_v0[] = {
 	{ "gcc_video_axi0_clk",     GCC_VIDEO_AXI0_CLK,     0 },
 	{ "video_cc_mvs0c_clk",     VIDEO_CC_MVS0C_CLK,     0 },
 	{ "video_cc_mvs0_clk",      VIDEO_CC_MVS0_CLK,      0 },
 	{ "video_cc_mvs0_clk_src",  VIDEO_CC_MVS0_CLK_SRC,  1,
 	(u64[]) {533333333, 444000000, 366000000, 338000000, 240000000, 192000000}, 6},
+};
+
+static const int coast_corner_idx_tbl_v0[CLK_LEVEL_MAX] = {
+	[CLK_LEVEL_LOW_SVS] = 5,
+	[CLK_LEVEL_SVS] = 4,
+	[CLK_LEVEL_SVS_L1] = 3,
+	[CLK_LEVEL_NOM] = 2,
+	[CLK_LEVEL_NOM_L1] = 1,
+	[CLK_LEVEL_TURBO] = 0,
+};
+
+static const struct clk_table coast_clk_table_v1[] = {
+	{ "gcc_video_axi0_clk",     GCC_VIDEO_AXI0_CLK,     0 },
+	{ "video_cc_mvs0c_clk",     VIDEO_CC_MVS0C_CLK,     0 },
+	{ "video_cc_mvs0_clk",      VIDEO_CC_MVS0_CLK,      0 },
+	{ "video_cc_mvs0_clk_src",  VIDEO_CC_MVS0_CLK_SRC,  1,
+	(u64[]) {366000000, 338000000, 240000000, 192000000}, 4},
+};
+
+static const int coast_corner_idx_tbl_v1[CLK_LEVEL_MAX] = {
+    [CLK_LEVEL_LOW_SVS] = 3,
+    [CLK_LEVEL_SVS]     = 3,
+    [CLK_LEVEL_SVS_L1]  = 3,
+    [CLK_LEVEL_NOM]     = 2,
+    [CLK_LEVEL_NOM_L1]  = 1,
+    [CLK_LEVEL_TURBO]   = 0,
 };
 
 /* name, exclusive_release */
@@ -4688,8 +4710,9 @@ static const struct msm_vidc_platform_data coast_data_v0 = {
 	.bw_tbl_size = ARRAY_SIZE(coast_bw_table),
 	.pd_tbl = coast_pd_table,
 	.pd_tbl_size = ARRAY_SIZE(coast_pd_table),
-	.clk_tbl = coast_clk_table,
-	.clk_tbl_size = ARRAY_SIZE(coast_clk_table),
+	.clk_tbl = coast_clk_table_v0,
+	.clk_tbl_size = ARRAY_SIZE(coast_clk_table_v0),
+	.clk_corner_idx_tbl = coast_corner_idx_tbl_v0,
 	.clk_rst_tbl = coast_clk_reset_table,
 	.clk_rst_tbl_size = ARRAY_SIZE(coast_clk_reset_table),
 	.subcache_tbl = coast_subcache_table,
@@ -4764,8 +4787,9 @@ static const struct msm_vidc_platform_data coast_data_v1 = {
 	.bw_tbl_size = ARRAY_SIZE(coast_bw_table),
 	.pd_tbl = coast_pd_table,
 	.pd_tbl_size = ARRAY_SIZE(coast_pd_table),
-	.clk_tbl = coast_clk_table,
-	.clk_tbl_size = ARRAY_SIZE(coast_clk_table),
+	.clk_tbl = coast_clk_table_v1,
+	.clk_tbl_size = ARRAY_SIZE(coast_clk_table_v1),
+	.clk_corner_idx_tbl = coast_corner_idx_tbl_v1,
 	.clk_rst_tbl = coast_clk_reset_table,
 	.clk_rst_tbl_size = ARRAY_SIZE(coast_clk_reset_table),
 	.subcache_tbl = coast_subcache_table,

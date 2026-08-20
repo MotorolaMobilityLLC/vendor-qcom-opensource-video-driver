@@ -232,7 +232,7 @@ static u32 msm_vidc_decoder_persist_size_iris4(struct msm_vidc_inst *inst)
 	if (inst->codec == MSM_VIDC_H264) {
 		HFI_BUFFER_PERSIST_H264D(size, rpu_enabled);
 	} else if (inst->codec == MSM_VIDC_HEVC || inst->codec == MSM_VIDC_HEIC) {
-		HFI_BUFFER_PERSIST_H265D(size, rpu_enabled);
+		HFI_BUFFER_PERSIST_H265D_IRIS4(size, rpu_enabled);
 	} else if (inst->codec == MSM_VIDC_VP9) {
 		HFI_BUFFER_PERSIST_VP9D_IRIS4(size);
 	} else if (inst->codec == MSM_VIDC_AV1) {

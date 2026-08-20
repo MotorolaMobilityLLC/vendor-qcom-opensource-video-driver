@@ -49,12 +49,14 @@ static inline bool is_image_encode_session(struct msm_vidc_inst *inst)
 
 static inline bool is_image_decode_session(struct msm_vidc_inst *inst)
 {
-	return inst->codec == MSM_VIDC_HEIC && inst->domain == MSM_VIDC_DECODER;
+	return inst->domain == MSM_VIDC_DECODER &&
+		(inst->codec == MSM_VIDC_HEIC ||
+		 (inst->codec == MSM_VIDC_AV1 && !!inst->capabilities[IMAGE_MODE].value));
 }
 
 static inline bool is_image_session(struct msm_vidc_inst *inst)
 {
-	return inst->codec == MSM_VIDC_HEIC;
+	return is_image_encode_session(inst) || is_image_decode_session(inst);
 }
 
 static inline bool is_secure_session(struct msm_vidc_inst *inst)

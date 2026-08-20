@@ -1680,8 +1680,10 @@ static int __power_on_iris5(struct msm_vidc_core *core)
 		return -EINVAL;
 	}
 
-	/* Vote for all hardware resources */
-	rc = call_res_op(core, set_bw, core, INT_MAX, INT_MAX);
+	if (!core->power.bw_ddr || !core->power.bw_llcc)
+		rc = call_res_op(core, set_bw, core, INT_MAX, INT_MAX);
+	else
+		rc = call_res_op(core, set_bw, core, core->power.bw_ddr, core->power.bw_llcc);
 	if (rc) {
 		d_vpr_e("%s: failed to vote buses, rc %d\n", __func__, rc);
 		goto fail_vote_buses;
@@ -1755,7 +1757,7 @@ static int __prepare_pc_iris5(struct msm_vidc_core *core)
 
 	wfi_status &= BIT(0);
 	if (!wfi_status || !idle_status) {
-		d_vpr_e("Skipping PC, wfi status not set\n");
+		d_vpr_h("Skipping PC, wfi status not set\n");
 		goto skip_power_off;
 	}
 
@@ -1768,14 +1770,14 @@ static int __prepare_pc_iris5(struct msm_vidc_core *core)
 	rc = __read_register_with_poll_timeout(core, HFI_CTRL_STATUS_IRIS5,
 			HFI_CTRL_PC_READY, HFI_CTRL_PC_READY, 250, 2500);
 	if (rc) {
-		d_vpr_e("%s: Skip PC. Ctrl status not set\n", __func__);
+		d_vpr_h("%s: Skip PC. Ctrl status not set\n", __func__);
 		goto skip_power_off;
 	}
 
 	rc = __read_register_with_poll_timeout(core, WRAPPER_TSW_CPU_STATUS_IRIS5,
 			BIT(0), 0x1, 250, 2500);
 	if (rc) {
-		d_vpr_e("%s: Skip PC. Wfi status not set\n", __func__);
+		d_vpr_h("%s: Skip PC. Wfi status not set\n", __func__);
 		goto skip_power_off;
 	}
 	return rc;
@@ -1788,7 +1790,7 @@ skip_power_off:
 	if (rc)
 		return rc;
 	wfi_status &= BIT(0);
-	d_vpr_e("Skip PC, wfi=%#x, idle=%#x, pcr=%#x, ctrl=%#x)\n",
+	d_vpr_h("Skip PC, wfi=%#x, idle=%#x, pcr=%#x, ctrl=%#x)\n",
 		wfi_status, idle_status, pc_ready, ctrl_status);
 	return -EAGAIN;
 }

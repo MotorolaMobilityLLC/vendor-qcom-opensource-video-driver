@@ -478,6 +478,7 @@ enum msm_vidc_hdr_format {
 	CAP(MULTI_SLICE_MULTI_TILE_MODE)          \
 	CAP(CAPTURE_DATA_OFFSET)                  \
 	CAP(HEIF_TILES)                           \
+	CAP(IMAGE_MODE)                           \
 	CAP(CORE_ID_MASK)                         \
 	CAP(LOG_VIDEO_ENCODE)                     \
 	CAP(PARTITION_ID)                         \

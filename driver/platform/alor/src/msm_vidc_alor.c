@@ -2192,6 +2192,12 @@ static struct msm_platform_inst_capability instance_cap_data_alor[] = {
 		V4L2_CID_MPEG_VIDC_HEIF_TILES,
 		HFI_PROP_HEIF_TILES,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
+
+	{IMAGE_MODE, DEC, AV1 | HEIC,
+		0, 1, 1, 0,
+		V4L2_CID_MPEG_VIDC_IMAGE_MODE,
+		0,
+		CAP_FLAG_INPUT_PORT},
 };
 
 static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_alor[] = {
@@ -2640,7 +2646,12 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_alor
 		NULL,
 		msm_vidc_set_u32_enum},
 
-	{PROFILE, ENC, HEVC | HEIC,
+	{PROFILE, ENC, HEIC,
+		{META_SEI_MASTERING_DISP, META_SEI_CLL, META_HDR10PLUS},
+		msm_vidc_adjust_profile,
+		msm_vidc_set_u32_enum},
+
+	{PROFILE, ENC, HEVC,
 		{META_SEI_MASTERING_DISP, META_SEI_CLL, META_HDR10PLUS,
 		META_HIST_INFO, META_HDR10_MAX_RGB_INFO},
 		msm_vidc_adjust_profile,
@@ -2895,6 +2906,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_alor
 		{0},
 		NULL,
 		msm_vidc_set_u32},
+
+	{IMAGE_MODE, DEC, AV1 | HEIC,
+		{0},
+		NULL,
+		NULL},
 };
 
 /* Default UBWC config for LPDDR5 */

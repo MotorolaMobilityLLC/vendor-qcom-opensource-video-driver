@@ -2268,6 +2268,12 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 		HFI_PROP_HEIF_TILES,
 		CAP_FLAG_OUTPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
 
+	{IMAGE_MODE, DEC, AV1 | HEIC,
+		0, 1, 1, 0,
+		V4L2_CID_MPEG_VIDC_IMAGE_MODE,
+		0,
+		CAP_FLAG_INPUT_PORT},
+
 	{HDR_FORMAT, ENC, HEVC,
 		MSM_VIDC_HDR_FMT_NONE,
 		MSM_VIDC_HDR_FMT_VIVID,
@@ -2278,6 +2284,23 @@ static struct msm_platform_inst_capability instance_cap_data_pebble[] = {
 		V4L2_CID_MPEG_VIDC_HDR_FORMAT,
 		HFI_PROP_HDR_FORMAT,
 		CAP_FLAG_INPUT_PORT | CAP_FLAG_MENU},
+
+	{META_SEI_USERDATA_UNREGISTERED, ENC, HEVC,
+		MSM_VIDC_META_DISABLE,
+		MSM_VIDC_META_ENABLE |
+		MSM_VIDC_META_DYN_ENABLE | MSM_VIDC_META_TX_INPUT,
+		0, MSM_VIDC_META_DISABLE,
+		V4L2_CID_MPEG_VIDC_METADATA_SEI_USERDATA_UNREGISTERED,
+		HFI_PROP_SEI_USERDATA_UNREGISTERED,
+		CAP_FLAG_BITMASK | CAP_FLAG_META},
+
+	{META_SEI_USERDATA_UNREGISTERED, DEC, HEVC,
+		MSM_VIDC_META_DISABLE,
+		MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_OUTPUT,
+		0, MSM_VIDC_META_DISABLE,
+		V4L2_CID_MPEG_VIDC_METADATA_SEI_USERDATA_UNREGISTERED,
+		HFI_PROP_SEI_USERDATA_UNREGISTERED,
+		CAP_FLAG_BITMASK | CAP_FLAG_META},
 };
 
 static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebble[] = {
@@ -3006,6 +3029,11 @@ static struct msm_platform_inst_cap_dependency instance_cap_dependency_data_pebb
 		{0},
 		NULL,
 		msm_vidc_set_u32},
+
+	{IMAGE_MODE, DEC, AV1 | HEIC,
+		{0},
+		NULL,
+		NULL},
 };
 
 /* Default UBWC config for LPDDR5 */

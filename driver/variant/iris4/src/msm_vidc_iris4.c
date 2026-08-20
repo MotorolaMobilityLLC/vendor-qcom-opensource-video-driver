@@ -1199,8 +1199,10 @@ static int __power_on_iris4(struct msm_vidc_core *core)
 		return -EINVAL;
 	}
 
-	/* Vote for all hardware resources */
-	rc = call_res_op(core, set_bw, core, INT_MAX, INT_MAX);
+	if (!core->power.bw_ddr || !core->power.bw_llcc)
+		rc = call_res_op(core, set_bw, core, INT_MAX, INT_MAX);
+	else
+		rc = call_res_op(core, set_bw, core, core->power.bw_ddr, core->power.bw_llcc);
 	if (rc) {
 		d_vpr_e("%s: failed to vote buses, rc %d\n", __func__, rc);
 		goto fail_vote_buses;

@@ -555,4 +555,7 @@ enum v4l2_mpeg_vidc_hdr_format {
 /* Control to set/get c2pa mode */
 #define V4L2_CID_MPEG_VIDC_C2PA_MODE                          (VIDC_BASE + 0x76)
 
+/* Control to mark decoder session as image decode */
+#define V4L2_CID_MPEG_VIDC_IMAGE_MODE                         (VIDC_BASE + 0x78)
+
 #endif

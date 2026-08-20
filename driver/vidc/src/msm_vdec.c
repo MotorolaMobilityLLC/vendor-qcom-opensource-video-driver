@@ -2395,7 +2395,7 @@ static int msm_vdec_qbuf_batch_output(struct msm_vidc_inst *inst,
 	int rc = 0;
 
 	if (!inst->decode_batch.size) {
-		d_vpr_e("%s: invalid params\n", __func__);
+		d_vpr_e("%s: invalid decode batch value\n", __func__);
 		return -EINVAL;
 	}
 
@@ -2415,11 +2415,28 @@ static int msm_vdec_qbuf_batch_output(struct msm_vidc_inst *inst,
 		return -EINVAL;
 	} else if (allow == MSM_VIDC_DEFER) {
 		print_vidc_buffer(VIDC_LOW, "low ", "batch-qbuf deferred", inst, buf);
+
+		/*
+		 * Start holding input buffers from the first output buffer
+		 * of this batch, instead of waiting for firmware's
+		 * HFI_PROP_WAIT_FOR_RAW_BUFFER notification (which is now
+		 * ignored, see venus_hfi_response.c). This also arms the
+		 * deferred power collapse attempted below.
+		 */
+		if (inst->decode_batch.batch_pc_enable &&
+			msm_vidc_num_buffers(inst, MSM_VIDC_BUF_OUTPUT,
+				MSM_VIDC_ATTR_DEFERRED) == 1) {
+			i_vpr_h(inst,
+				"%s: first o/p buf of batch, hold i/p buffers & start suspend\n",
+				__func__);
+			inst->decode_batch.batch_ip_enable = true;
+			inst->decode_batch.try_suspend = true;
+		}
+
 		/*
 		 * Trigger deferred power collapse on the first output buffer
-		 * queued after HFI_PROP_WAIT_FOR_RAW_BUFFER notification.
-		 * This suspends HW after the client has started providing
-		 * new RAW buffers, rather than immediately on FW notification.
+		 * queued in the batch. This suspends HW after the client has
+		 * started providing new RAW buffers.
 		 */
 		msm_vdec_batching_try_suspend(inst);
 		schedule_batch_work(inst);

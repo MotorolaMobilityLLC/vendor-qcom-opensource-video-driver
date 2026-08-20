@@ -325,7 +325,7 @@ exit:
 	return rc;
 
 skip_power_off:
-	d_vpr_e("%s: skipped\n", __func__);
+	d_vpr_h("%s: skipped\n", __func__);
 	return -EAGAIN;
 }
 
@@ -1396,7 +1396,7 @@ int venus_hfi_suspend(struct msm_vidc_core *core)
 		/* Cancel pending delayed works if any */
 		__cancel_power_collapse_work(core);
 	} else {
-		d_vpr_e("%s: Venus is busy\n", __func__);
+		d_vpr_h("%s: Venus is busy\n", __func__);
 		rc = -EBUSY;
 	}
 

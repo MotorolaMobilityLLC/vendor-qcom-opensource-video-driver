@@ -1278,8 +1278,10 @@ static int __unvote_buses(struct msm_vidc_core *core)
 	int rc = 0;
 	struct bus_info *bus = NULL;
 
-	core->power.bw_ddr = 0;
-	core->power.bw_llcc = 0;
+	if (list_empty(&core->instances)) {
+		core->power.bw_ddr = 0;
+		core->power.bw_llcc = 0;
+	}
 
 	venus_hfi_for_each_bus(core, bus) {
 		rc = __vote_bandwidth(bus, 0, 0);

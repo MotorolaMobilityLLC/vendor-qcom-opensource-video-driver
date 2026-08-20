@@ -758,9 +758,13 @@ static int msm_vidc_get_freq_corner_iris5(struct msm_vidc_inst *inst)
 
 	mutex_lock(&core->lock);
 	list_for_each_entry(temp, &core->instances, list) {
-		/* skip for session where no input is there to process */
-		if (!temp->max_input_data_size)
-			continue;
+		/* skip vsp for decoder, vpp for encoder where no input to process */
+		if (!temp->max_input_data_size) {
+			if (is_encode_session(temp))
+				temp->power.min_vpp_freq = 0;
+			else
+				temp->power.min_bse_freq = 0;
+		}
 
 		/* skip inactive session clock rate */
 		if (!temp->active)

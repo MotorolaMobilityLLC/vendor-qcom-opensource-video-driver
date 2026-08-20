@@ -757,6 +757,12 @@ typedef HFI_U32 HFI_BOOL;
 #define NUM_SLIST_BUF_H264 (256 + 32)
 #define SIZE_SLIST_BUF_H264 (512)
 #define SIZE_SEI_USERDATA (4096)
+    /* A userdata_unregistered SEI message can be up to 128 bytes.
+     * For future reservations, we limit it to 256 bytes.
+     * Currently, the firmware supports only one userdata_unregistered
+     * SEI message.
+     */
+#define SIZE_SEI_USERDATA_UNREGISTERED (256)
 #define H264_NUM_FRM_INFO (66)
 #define H264_DISPLAY_BUF_SIZE (3328)
 #define SIZE_DOLBY_RPU_METADATA (41 * 1024)
@@ -1043,6 +1049,14 @@ typedef HFI_U32 HFI_BOOL;
 	(SIZE_SEI_USERDATA + SIZE_H265D_ARP + SIZE_THREE_DIMENSION_USERDATA)) + \
 	rpu_enabled * NUM_HW_PIC_BUF * SIZE_DOLBY_RPU_METADATA),\
 	VENUS_DMA_ALIGNMENT))
+
+#define HFI_BUFFER_PERSIST_H265D_IRIS4(_size, rpu_enabled) \
+	(_size = HFI_ALIGN((SIZE_SLIST_BUF_H265 * NUM_SLIST_BUF_H265 + \
+	H265_NUM_FRM_INFO * H265_DISPLAY_BUF_SIZE + \
+	(H265_NUM_TILE * sizeof(HFI_U32)) + (NUM_HW_PIC_BUF * \
+	(SIZE_SEI_USERDATA + SIZE_SEI_USERDATA_UNREGISTERED + SIZE_H265D_ARP + \
+	SIZE_THREE_DIMENSION_USERDATA)) + rpu_enabled * NUM_HW_PIC_BUF * \
+	SIZE_DOLBY_RPU_METADATA), VENUS_DMA_ALIGNMENT))
 
 #define SIZE_VPXD_LB_FE_LEFT_CTRL(frame_width, frame_height)   \
 	MAX(((frame_height + 15) >> 4) * \

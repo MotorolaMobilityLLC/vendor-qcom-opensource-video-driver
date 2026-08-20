@@ -105,6 +105,7 @@ u32 msm_vidc_output_min_count(struct msm_vidc_inst *inst)
 u32 msm_vidc_input_extra_count(struct msm_vidc_inst *inst)
 {
 	u32 count = 0;
+	int mbpf = 0;
 	struct msm_vidc_core *core;
 
 	core = inst->core;
@@ -126,6 +127,12 @@ u32 msm_vidc_input_extra_count(struct msm_vidc_inst *inst)
 			if (inst->buffers.input.min_count < inst->decode_batch.size) {
 				count = inst->decode_batch.size -
 					inst->buffers.input.min_count;
+			}
+			if (core->capabilities[DECODE_BATCH_PC].value &&
+					inst->capabilities[BATCH_PC_MBPF].value) {
+				mbpf = msm_vidc_get_mbs_per_frame(inst);
+				if (mbpf <= inst->capabilities[BATCH_PC_MBPF].value)
+					count += DECODE_BATCH_PC_EXTRA_INPUT_BUFFERS;
 			}
 		}
 	} else if (is_encode_session(inst)) {

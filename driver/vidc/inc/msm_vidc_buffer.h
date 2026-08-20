@@ -19,6 +19,8 @@ enum msm_vidc_buffer_type;
 #define DCVS_ENC_EXTRA_INPUT_BUFFERS  4
 #define DCVS_DEC_EXTRA_OUTPUT_BUFFERS 4
 
+#define DECODE_BATCH_PC_EXTRA_INPUT_BUFFERS 2
+
 u32 msm_vidc_input_min_count(struct msm_vidc_inst *inst);
 u32 msm_vidc_output_min_count(struct msm_vidc_inst *inst);
 u32 msm_vidc_input_extra_count(struct msm_vidc_inst *inst);

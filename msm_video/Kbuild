@@ -12,7 +12,9 @@ KBUILD_CPPFLAGS += -DCONFIG_MSM_VIDC_MINIDUMP=1
 endif
 
 KBUILD_CPPFLAGS += -DCONFIG_MSM_VIDC_ANDROID=1
+ifeq ($(TARGET_SUPPORT), pebble)
 KBUILD_CPPFLAGS += -DCONFIG_MSM_VIDC_LLCC=1
+endif
 
 VIDEO_DRIVER_ABS_PATH := $(VIDEO_ROOT)/msm_video/driver
 VIDEO_DRIVER_REL_PATH := ../msm_video/driver
@@ -341,4 +343,12 @@ endif
 
 ifeq ($(CONFIG_MSM_VIDC_MINIDUMP), y)
 msm_video-objs += $(VIDEO_DRIVER_REL_PATH)/vidc/src/msm_vidc_md.o
+endif
+
+ifeq ($(CONFIG_MSM_VIDC_SYNX), y)
+msm_video-objs += $(VIDEO_DRIVER_REL_PATH)/vidc/src/msm_vidc_synx.o
+endif
+
+ifeq ($(CONFIG_MSM_VIDC_MPAM), y)
+msm_video-objs += $(VIDEO_DRIVER_REL_PATH)/vidc/src/msm_vidc_mpam.o
 endif
