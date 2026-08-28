@@ -2794,6 +2794,39 @@ bool msm_vidc_is_super_buffer(struct msm_vidc_inst *inst)
 	return !!inst->capabilities[SUPER_FRAME].value;
 }
 
+int msm_vidc_get_power_on_bw(struct msm_vidc_core *core, unsigned long *bw_ddr,
+			      unsigned long *bw_llcc)
+{
+	struct msm_vidc_inst *inst;
+	bool batch_pc = false;
+	u32 session_count = 0;
+	int rc = 0;
+
+	*bw_ddr = INT_MAX;
+	*bw_llcc = INT_MAX;
+
+	rc = __strict_check(core, __func__);
+	if (rc)
+		return rc;
+
+	/* core lock is expected to be held by the power on caller */
+	list_for_each_entry(inst, &core->instances, list) {
+		session_count++;
+		if (is_decode_session(inst) && inst->decode_batch.batch_pc_enable)
+			batch_pc = true;
+	}
+
+	if (session_count == 1 && batch_pc &&
+	    core->power.bw_ddr_last && core->power.bw_llcc_last) {
+		*bw_ddr = core->power.bw_ddr_last;
+		*bw_llcc = core->power.bw_llcc_last;
+		d_vpr_h("%s: batch pc: reuse last bw vote ddr %lu llcc %lu\n",
+			__func__, *bw_ddr, *bw_llcc);
+	}
+
+	return 0;
+}
+
 bool is_single_session(struct msm_vidc_inst *inst)
 {
 	struct msm_vidc_core *core;

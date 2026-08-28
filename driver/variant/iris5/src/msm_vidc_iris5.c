@@ -1668,6 +1668,7 @@ fail_read_efuse:
 
 static int __power_on_iris5(struct msm_vidc_core *core)
 {
+	unsigned long bw_ddr = INT_MAX, bw_llcc = INT_MAX;
 	u32 idx = 0;
 	int rc = 0;
 
@@ -1680,10 +1681,14 @@ static int __power_on_iris5(struct msm_vidc_core *core)
 		return -EINVAL;
 	}
 
-	if (!core->power.bw_ddr || !core->power.bw_llcc)
-		rc = call_res_op(core, set_bw, core, INT_MAX, INT_MAX);
-	else
-		rc = call_res_op(core, set_bw, core, core->power.bw_ddr, core->power.bw_llcc);
+	rc = msm_vidc_get_power_on_bw(core, &bw_ddr, &bw_llcc);
+	if (rc) {
+		d_vpr_e("%s: failed to get last voted bw values, rc %d\n",
+				__func__, rc);
+		return rc;
+	}
+
+	rc = call_res_op(core, set_bw, core, bw_ddr, bw_llcc);
 	if (rc) {
 		d_vpr_e("%s: failed to vote buses, rc %d\n", __func__, rc);
 		goto fail_vote_buses;

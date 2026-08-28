@@ -75,6 +75,8 @@ struct msm_vidc_core_power {
 	u32 clk_freq_idx;
 	u64 bw_ddr;
 	u64 bw_llcc;
+	u64 bw_ddr_last;
+	u64 bw_llcc_last;
 };
 
 enum msm_vidc_mpam_action {
