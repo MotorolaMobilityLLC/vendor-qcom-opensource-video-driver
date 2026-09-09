@@ -820,6 +820,8 @@ enum hfi_hdr_format {
 
 #define HFI_PROP_WAIT_FOR_RAW_BUFFER                            0x030001CF
 
+#define HFI_PROP_SEI_AGTM_USERDATA                              0x030001D0
+
 #define HFI_PROP_END                                            0x03FFFFFF
 
 #define HFI_SESSION_ERROR_BEGIN                                 0x04000000

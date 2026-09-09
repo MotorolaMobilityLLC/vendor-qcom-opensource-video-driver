@@ -1049,11 +1049,12 @@ typedef u64     HFI_U64;
 	rpu_enabled * NUM_HW_PIC_BUF * SIZE_DOLBY_RPU_METADATA),\
 	VENUS_DMA_ALIGNMENT))
 
-#define HFI_BUFFER_PERSIST_H265D_IRIS5(_size, rpu_enabled) \
+#define HFI_BUFFER_PERSIST_H265D_IRIS5(_size, rpu_enabled, agtm_enabled) \
 	(_size = HFI_ALIGN((SIZE_SLIST_BUF_H265 * NUM_SLIST_BUF_H265 + \
 	H265_NUM_FRM_INFO * H265_DISPLAY_BUF_SIZE + \
 	(H265_NUM_TILE * sizeof(HFI_U32)) + (NUM_HW_PIC_BUF * \
 	(SIZE_SEI_USERDATA + SIZE_SEI_USERDATA_UNREGISTERED + SIZE_H265D_ARP + \
+	(agtm_enabled ? (NUM_HW_PIC_BUF * SIZE_SEI_USERDATA) : 0) + \
 	SIZE_THREE_DIMENSION_USERDATA)) + rpu_enabled * NUM_HW_PIC_BUF * \
 	SIZE_DOLBY_RPU_METADATA), VENUS_DMA_ALIGNMENT))
 
@@ -1086,6 +1087,7 @@ typedef u64     HFI_U64;
 			ARP_BUFFER_SIZE_ALIGN * (H266_NUM_HW_PIC_BUF + 1) +         \
 			H266_SCALING_LIST_SIZE_ALIGN * (H266_MAX_NUM_APS_SL * 2 +   \
 			H266_NUM_HW_PIC_BUF) +                                      \
+			(H266_NUM_HW_PIC_BUF * SIZE_SEI_USERDATA) +                 \
 			H266_APS_ALF_BUF_SIZE_ALIGN * H266_MAX_NUM_APS_ALF *        \
 			(H266_NUM_HW_PIC_BUF + 2);                                  \
 	} while (0)
@@ -1784,10 +1786,14 @@ _yuv_bufcount_min, is_opb, num_vpp_pipes)            \
 				(((8192 + 127) / 128) * ((4352 + 127) / 128) * \
 				AV1D_SIZE_BSE_COL_MV_128x128))
 
-#define HFI_BUFFER_PERSIST_AV1D(_size, max_width, max_height, total_ref_count) \
+#define HFI_BUFFER_PERSIST_AV1D(_size, max_width, max_height, total_ref_count, \
+	rpu_enabled, persist_comv_enable, agtm_enabled)   \
 	do { \
-		HFI_U32 comv_size; \
-		HFI_BUFFER_COMV_AV1D(comv_size, max_width, max_height, total_ref_count); \
+		HFI_U32 comv_size = 0; \
+		if (!persist_comv_enable) \
+		{ \
+			HFI_BUFFER_COMV_AV1D(comv_size, max_width, max_height, total_ref_count); \
+		} \
 		_size = \
 		HFI_ALIGN((SIZE_AV1D_SEQUENCE_HEADER * 2 + \
 		SIZE_AV1D_METADATA + \
@@ -1795,7 +1801,10 @@ _yuv_bufcount_min, is_opb, num_vpp_pipes)            \
 		AV1D_NUM_FRAME_HEADERS * (SIZE_AV1D_FRAME_HEADER + \
 		2 * SIZE_AV1D_PROB_TABLE) + \
 		comv_size + HDR10_HIST_EXTRADATA_SIZE + \
-		SIZE_AV1D_METADATA * AV1D_NUM_HW_PIC_BUF), VENUS_DMA_ALIGNMENT); \
+		SIZE_AV1D_METADATA * AV1D_NUM_HW_PIC_BUF + \
+		(agtm_enabled ? (AV1D_NUM_HW_PIC_BUF * SIZE_AV1D_METADATA) : 0) + \
+		(rpu_enabled ? (NUM_HW_PIC_BUF * SIZE_DOLBY_RPU_METADATA) : 0)), \
+		VENUS_DMA_ALIGNMENT); \
 	} while (0)
 
 /*

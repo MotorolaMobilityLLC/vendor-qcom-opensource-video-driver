@@ -1193,6 +1193,19 @@ static int msm_vidc_pm_suspend(struct device *dev)
 		return -EINVAL;
 	}
 
+	/*
+	 * Avoid deadlock: when core is not in CORE_INIT state, the fw loading
+	 * thread holds core->lock while blocked in request_firmware() waiting
+	 * for a usermode helper that is frozen during suspend. Attempting to
+	 * acquire core->lock here would block indefinitely and trigger the DPM
+	 * watchdog. Skip pm_suspend in this case; the hardware is not yet
+	 * powered up so there is nothing to power-collapse.
+	 */
+	if (!is_core_state(core, MSM_VIDC_CORE_INIT)) {
+		d_vpr_h("%s: fw loading in progress, skip pm suspend\n", __func__);
+		return 0;
+	}
+
 	core_lock(core, __func__);
 	allow = msm_vidc_allow_pm_suspend(core);
 
