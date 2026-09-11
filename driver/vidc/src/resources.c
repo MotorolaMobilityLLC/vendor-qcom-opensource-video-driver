@@ -1278,10 +1278,8 @@ static int __unvote_buses(struct msm_vidc_core *core)
 	int rc = 0;
 	struct bus_info *bus = NULL;
 
-	if (list_empty(&core->instances)) {
-		core->power.bw_ddr = 0;
-		core->power.bw_llcc = 0;
-	}
+	core->power.bw_ddr = 0;
+	core->power.bw_llcc = 0;
 
 	venus_hfi_for_each_bus(core, bus) {
 		rc = __vote_bandwidth(bus, 0, 0);
@@ -1335,10 +1333,13 @@ static int __vote_buses(struct msm_vidc_core *core,
 
 			rc = __vote_bandwidth(bus, bw_kbps, ib_kbps);
 
-			if (type == DDR)
+			if (type == DDR) {
 				core->power.bw_ddr = bw_kbps;
-			else if (type == LLCC)
+				core->power.bw_ddr_last = bw_kbps;
+			} else if (type == LLCC) {
 				core->power.bw_llcc = bw_kbps;
+				core->power.bw_llcc_last = bw_kbps;
+			}
 		} else {
 			d_vpr_e("No BUS to Vote\n");
 		}
